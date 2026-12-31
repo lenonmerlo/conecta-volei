@@ -1,0 +1,226 @@
+/* Shared court palette. ID scope keeps the theme consistent with lazy-loaded screens. */
+#root { --court-tint: #edf5ee; }
+#root button, #root input, #root select, #root textarea { font-family: inherit; }
+#root :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid #16865b;
+  outline-offset: 3px;
+}
+#root :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  background-color: #fff;
+  color: #153e32;
+  border-color: #c5d7ca;
+  min-height: 44px;
+  font-size: 1rem;
+  max-width: 100%;
+  min-width: 0;
+  box-shadow: none;
+}
+#root select {
+  appearance: none;
+  padding-right: 2.3rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2323664e' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+}
+#root select option { background: #fff; color: #153e32; }
+#root input::placeholder, #root textarea::placeholder { color: #6a7c70; opacity: 1; }
+#root input:is([type="checkbox"], [type="radio"]) { accent-color: #16865b; }
+#root :is(h1, h2, h3, h4) { color: #153e32; line-height: 1.2; }
+
+/* Shell: cream canvas, white surfaces and a green court-inspired brand banner. */
+#root .app { padding-top: 1rem; }
+#root .app__header {
+  background: #153e32;
+  border: 0;
+  border-radius: 24px;
+  box-shadow: var(--cv-shadow);
+}
+#root .app__header::after {
+  inset: -60px -50px auto auto;
+  width: 220px;
+  height: 220px;
+  border: 2px solid rgb(221 245 138 / 22%);
+  border-radius: 50%;
+  background: transparent;
+}
+#root .app__brand { padding: 1.2rem; }
+#root .app__logo { color: #fff; font-size: clamp(1.35rem, 4vw, 1.9rem); }
+#root .app__subtitle { color: #d8e8d8; font-size: 0.9rem; }
+#root .app__refresh-btn { background: #285444; color: #ddf58a; border: 0; flex-shrink: 0; width: 42px; height: 42px; }
+#root .app__brand-image { box-shadow: none; background: white; padding: 3px; width: 60px; height: 60px; flex-shrink: 0; }
+#root .app__main { background: transparent; border: 0; box-shadow: none; margin-top: 1.25rem; }
+#root :is(.home, .athletes, .profile, .athlete-profile, .rules, .admin, .teams, .game-detail) { padding-inline: 0.2rem; }
+
+/* Primary panels and smaller content groups. */
+#root :is(.login__panel, .login__success, .profile__logged, .profile__success,
+  .athlete-profile__header, .player-stats, .rules__hero, .rules__section, .rules__actions,
+  .admin__header, .admin-tab__item, .admin-games__create, .admin-tab__form,
+  .admin-games__edit-wrap, .admin-tab__guest-levels, .notification-settings,
+  .home__announcements, .teams__team, .game-detail__team-card, .admin-draw__team,
+  .join-list, .join-list__modal, .admin-games__modal) {
+  background: #fff;
+  color: #153e32;
+  border: 1px solid #dfe8dd;
+  border-radius: 20px;
+  box-shadow: var(--cv-shadow-soft);
+}
+#root :is(.profile__edit-form, .player-stats__number-card, .home__announcements-item,
+  .admin-tab__level-section, .game-detail__item, .teams__player, .admin-draw__player,
+  .join-list__result, .join-list__my-guests) {
+  background: #f1f6ef;
+  border-color: #dfe8dd;
+  color: #153e32;
+  box-shadow: none;
+}
+#root :is(.athletes__item) { background: #fff; border-color: #dfe8dd; box-shadow: none; border-radius: 18px; }
+#root :is(.athletes__name, .admin-tab__name, .game-detail__name, .teams__player-name,
+  .admin-draw__player-name, .home__announcements-item-title, .rules__section-title,
+  .player-stats__number, .notification-settings__title, .profile__success h2) { color: #153e32; }
+#root :is(.athletes__avatar, .athlete-profile__avatar, .profile__avatar) { background: #ddf58a; color: #153e32; }
+#root :is(.admin-draw__team-header, .teams__team-header, .game-detail__team-head) { background: #edf5ee; border-color: #d8e4d9; }
+#root :is(.admin-draw__team-name, .teams__team-name, .game-detail__team-name) { color: #153e32; }
+
+/* Actions and navigation use the same language on every screen. */
+#root .btn { min-height: 44px; font-size: 0.95rem; border-radius: 13px; box-shadow: none; letter-spacing: 0; }
+#root .btn::before { display: none; }
+#root :is(.btn--primary, .home__retry-button, .admin-draw__btn-draw, .admin-draw__btn-confirm) { background: #16865b; border-color: #16865b; color: white; }
+#root :is(.btn--secondary, .admin-draw__btn-reset) { background: #edf5ee; border-color: #d8e4d9; color: #23664e; }
+#root .btn--success { background: #e5f4e9; border-color: #b8d9c4; color: #16623f; }
+#root .btn--danger { background: #b83848; color: #fff; border-color: #b83848; }
+#root .btn--warning { background: #fff0cd; color: #795312; border-color: #e6d2a3; }
+#root :is(.admin__tab, .login__toggle-btn, .admin-tab__pagination button) { background: #fff; color: #596e63; border-color: #d8e4d9; min-height: 44px; font-size: 0.9rem; }
+#root :is(.admin__tab--active, .login__toggle-btn--active, .admin-tab__check-label--active) { background: #ddf58a; color: #153e32; border-color: #bedb74; }
+#root .admin-tab__check-label { background: #edf5ee; color: #23664e; border-color: #d8e4d9; font-size: 0.875rem; }
+#root .bottom-nav { background: rgb(255 255 255 / 96%); border: 1px solid #d8e4d9; border-radius: 22px; box-shadow: 0 8px 35px rgb(21 62 50 / 12%); padding: 0.5rem; }
+#root .bottom-nav__item { color: #596e63; font-size: 0.8rem; gap: 0.35rem; padding-block: 0.5rem; }
+#root .bottom-nav__item--active { color: #153e32; background: #ddf58a; border-radius: 15px; }
+#root .bottom-nav__item--active::before { display: none; }
+
+/* Home: one clear match card, readable even while registration is closed. */
+#root .home { gap: 1.4rem; }
+#root .home__title { font-size: clamp(1.6rem, 4vw, 2rem); }
+#root :is(.home__subtitle, .home__announcements-item-body) { font-size: 1rem; line-height: 1.55; }
+#root :is(.home__highlight-chip, .game-card__time) { background: #edf5ee; color: #23664e; border-color: #d8e4d9; font-size: 0.875rem; }
+#root .home__highlight-chip--streak { background: #ddf58a; color: #153e32; }
+#root .game-card { background: #fff; color: #153e32; border: 1px solid #d8e4d9; border-radius: 24px; padding: 1.3rem; box-shadow: var(--cv-shadow-soft); gap: 1rem; }
+#root .game-card::before { background: transparent; border: 2px solid #e1edda; border-radius: 0; transform: rotate(-15deg); }
+#root .game-card__day { color: #153e32; font-family: inherit; font-weight: 800; font-size: 1.5rem; letter-spacing: -0.02em; }
+#root .game-card__location { color: #153e32; font-size: 1rem; }
+#root :is(.game-card__date, .game-card__spots) { color: #596e63; font-size: 0.9rem; }
+#root .game-card--list-closed { filter: none; }
+#root .game-card--list-closed :is(.game-card__day, .game-card__location, .game-card__time, .game-card__date, .game-card__spots, .game-card__badge, .game-card__map-link) { opacity: 1; }
+#root .game-card--interactive:hover { border-color: #16865b; box-shadow: var(--cv-shadow); }
+#root :is(.game-card__map-link, .game-detail__map-link) { color: #23664e; background: #edf5ee; border-color: #d8e4d9; font-size: 0.875rem; }
+#root :is(.game-card__badge--open, .game-card__list-pill--open, .admin-tab__status--active, .notification-settings__badge--enabled) { background: #e5f4e9; color: #16623f; border-color: #b8d9c4; }
+#root :is(.game-card__list-pill--closed, .admin-tab__status--inactive, .admin-tab__status--pending) { background: #f0f2ed; color: #596e63; border-color: #d8e4d9; }
+#root :is(.game-card__badge--cancelled, .game-card__badge--full, .admin-tab__status--blocked, .admin-tab__status--suspended, .athlete__badge--blocked, .athlete__badge--suspended) { background: #fbe7e9; color: #a32e3c; border-color: #e8bec3; }
+#root :is(.game-card__badge, .game-card__list-pill, .admin-tab__status, .admin-tab__warning-count) { font-size: 0.8rem; }
+#root :is(.admin-tab__warning-count, .admin-tab__status--penalized, .athlete__badge--penalized) { background: #fff0cd; color: #795312; border-color: #e6d2a3; }
+#root .game-card--cancelled { background: #fcf5f5; }
+
+/* Semantic feedback on light surfaces. */
+#root :is(.login__error, .profile__error, .rules__error, .join-list__error, .notification-settings__error, .game-card__notes) { color: #a32e3c; }
+#root :is(.profile__success-text, .notification-settings__success) { color: #16623f; }
+#root :is(.profile__warning, .notification-settings__warning) { color: #795312; }
+#root :is(.home__load-error, .game-detail__notice--error, .teams__notice--error, .home__announcements-item--urgent) { background: #fff0f0; color: #a32e3c; border-color: #e8bec3; }
+#root :is(.game-detail__notice--success, .teams__notice--success) { background: #e5f4e9; color: #16623f; border-color: #b8d9c4; }
+#root :is(.rules__reading, .game-detail__notice) { background: #edf5ee; color: #23664e; border-color: #d8e4d9; }
+#root :is(.athletes__badge, .game-detail__badge, .teams__badge, .admin-draw__badge) { background: #e5f4e9; color: #23664e; border-color: #b8d9c4; }
+#root :is(.profile__logged-type--admin, .profile__logged-type--super) { background: #ddf58a; color: #153e32; }
+#root .login__shield { box-shadow: none; width: 130px; height: 130px; }
+#root .login__panel { padding: 1.3rem; }
+#root .login__toggle { padding: 0.3rem; background: #edf5ee; border-radius: 16px; }
+#root .login__rules-link:hover { color: #16865b; }
+#root :is(.rules__item, .rules__pending, .join-list__info) { font-size: 1rem; line-height: 1.65; }
+#root .rules__section-title { font-size: 1.05rem; }
+#root .rules__footer { color: #596e63; }
+#root .player-stats__number { font-size: 1.5rem; }
+#root .player-stats__label { font-size: 0.875rem; }
+
+#root :is(.athletes__badge, .athlete__badge, .athletes__badge-filter) {
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.3;
+  padding: 0.3rem 0.6rem;
+  opacity: 1;
+}
+#root :is(.athletes__badge--captain, .admin-tab__injury-tag) {
+  background: #fff0cd;
+  color: #704b0c;
+  border-color: #dcc58a;
+}
+#root :is(.athletes__badge--setter, .athletes__badge-filter) {
+  background: #e5f4e9;
+  color: #17543b;
+  border-color: #b0d0bc;
+}
+#root .athletes__badge-filter--active { background: #ddf58a; color: #153e32; }
+#root .athlete__badge--inactive { background: #edf0ec; color: #43564a; border-color: #cbd5cc; }
+#root .athletes__position { font-size: 0.875rem; color: #23664e; }
+#root .athletes__item { grid-template-columns: auto minmax(0, 1fr) auto; }
+#root :is(.game-detail__header, .game-detail__section) {
+  background: #fff;
+  border-color: #d8e4d9;
+  border-radius: 20px;
+}
+#root :is(.game-detail__section-title, .admin-games__modal-title, .admin-tab__section-label,
+  .admin-tab__checkbox-label, .admin-tab__guest-levels-title) { color: #153e32; }
+#root :is(.game-detail__count, .game-detail__share-button, .teams__back) {
+  background: #edf5ee;
+  color: #23664e;
+  border-color: #d8e4d9;
+}
+#root :is(.join-list__result--selected, .admin-draw__player--selected) { background: #ddf58a; color: #153e32; border-color: #16865b; }
+#root .scoring-join__hero h1, #root .scoring-live__header h1 { color: #fff; }
+
+/* Draw controls and feedback retain readable contrast on the court theme. */
+#root .admin-draw__start {
+  background: #fff;
+  border: 1px solid #d8e4d9;
+  border-radius: 20px;
+  box-shadow: var(--cv-shadow-soft);
+}
+#root .admin-draw__hint { color: #435c4e; font-size: 1rem; line-height: 1.5; }
+#root .admin-draw__swap-hint { background: #edf5ee; color: #17543b; border-left-color: #16865b; font-size: 1rem; }
+#root .admin-draw__team-name { font-family: inherit; font-weight: 800; font-size: 1.2rem; }
+#root :is(.admin-draw__team-level, .admin-draw__player-meta) { color: #435c4e; font-size: 0.875rem; }
+#root .admin-draw__player-name { font-size: 1rem; overflow-wrap: anywhere; }
+#root .admin-draw__player { gap: 0.6rem; min-height: 48px; }
+#root .admin-draw__player:hover { background: #e5f4e9; border-color: #b0d0bc; }
+#root .admin-draw__player--selected,
+#root .admin-draw__player--selected:hover { background: #ddf58a; border-color: #16865b; }
+#root .admin-draw__actions { flex-wrap: wrap; }
+#root .team-player-position { display: block; margin-top: 0.2rem; font-size: 0.875rem; font-weight: 500; color: #435c4e; }
+
+#root .home-situation { padding: 1.4rem; background: #153e32; color: #fff; border-radius: 24px; display: grid; gap: 0.65rem; }
+#root .home-situation h3 { color: #fff; font-size: clamp(1.3rem, 4vw, 1.65rem); }
+#root .home-situation p { line-height: 1.5; }
+#root .home-situation__eyebrow { color: #ddf58a; font-size: 0.875rem; font-weight: 700; }
+#root .home-situation__action { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; padding: 0.65rem 1rem; background: #ddf58a; color: #153e32; border: 0; border-radius: 12px; text-decoration: none; font: inherit; font-weight: 700; }
+#root .demo-entry { color: #23664e; font-weight: 600; font-size: 0.95rem; text-align: center; padding: 0.6rem; }
+#root .draw-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+#root .draw-overview > div { display: grid; gap: 0.3rem; text-align: center; padding: 0.85rem 0.5rem; background: #edf5ee; border-radius: 14px; }
+#root .draw-overview strong { font-size: 1.5rem; }
+#root .draw-overview span { font-size: 0.875rem; color: #435c4e; }
+#root :is(.draw-warning, .draw-notice, .draw-demo-banner) { padding: 0.85rem 1rem; border-radius: 12px; line-height: 1.5; font-size: 0.95rem; }
+#root .draw-warning { background: #fff0cd; color: #704b0c; }
+#root .draw-notice, #root .draw-demo-banner { background: #e5f4e9; color: #17543b; }
+#root .draw-team-summary { color: #435c4e; font-size: 0.875rem; line-height: 1.5; }
+#root .draw-swap-button { background: #fff; border: 1px solid #bed3c4; color: #17543b; min-height: 44px; padding: 0.5rem 0.7rem; border-radius: 10px; font: inherit; font-size: 0.875rem; font-weight: 700; cursor: pointer; }
+#root .draw-swap-button[aria-pressed="true"] { background: #153e32; color: #fff; }
+#root .draw-swap-button:disabled { opacity: 0.5; cursor: default; }
+#root .admin-draw__player { cursor: default; flex-wrap: wrap; }
+#root .admin-draw__player-meta { flex-wrap: wrap; }
+#root .admin-draw__swap-hint { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+
+@media (max-width: 480px) {
+  #root .app { padding-inline: 0.8rem; }
+  #root .app__brand { padding: 1rem; gap: 0.65rem; }
+  #root .app__brand-image { width: 48px; height: 48px; }
+  #root .app__subtitle { font-size: 0.8rem; }
+  #root .bottom-nav__item { font-size: 0.75rem; }
+  #root .profile { padding-inline: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root *, #root *::before, #root *::after { animation: none; transition: none; }
+}

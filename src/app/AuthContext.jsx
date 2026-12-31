@@ -33,6 +33,7 @@ function normalizePlayer(player) {
       player.rules_accepted_version ?? player.rulesAcceptedVersion ?? null,
     avatarUrl: player.avatar_url ?? player.avatarUrl ?? null,
     skillLevel: player.skill_level ?? player.skillLevel ?? null,
+    favoritePosition: player.favorite_position ?? player.favoritePosition ?? null,
     createdAt: player.created_at ?? player.createdAt ?? null,
   };
 }

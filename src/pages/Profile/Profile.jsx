@@ -5,6 +5,7 @@ import { useAuth } from "../../app/AuthContext";
 import Button from "../../components/Button/Button";
 import NotificationSettings from "../../components/NotificationSettings/NotificationSettings";
 import PlayerStats from "../../components/PlayerStats/PlayerStats";
+import FavoritePosition from "../../components/FavoritePosition/FavoritePosition";
 import { isAdmin, isSuperAdmin } from "../../domain/admins";
 import {
   updatePlayerAvatar,
@@ -205,6 +206,7 @@ function LoggedIn({ user, onLogout, onUpdateUser }) {
         </div>
       )}
 
+      <FavoritePosition key={user.id} playerId={user.id} />
       <NotificationSettings playerId={user.id} />
 
       <div className="profile__stats">

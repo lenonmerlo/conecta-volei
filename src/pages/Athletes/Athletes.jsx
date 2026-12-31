@@ -6,9 +6,9 @@ import {
   PLAYER_POSITIONS,
   PLAYER_POSITION_LABELS,
   PLAYER_STATUS,
-  SPECIAL_BADGE_FIELDS,
 } from "../../domain/constants";
 import { getPublicPlayers } from "../../services/supabaseService.js";
+import { getPlayingPosition, getPlayingPositionLabel } from "../../domain/playerPosition";
 import "./Athletes.css";
 
 function statusBadge(status) {
@@ -45,7 +45,7 @@ function positionBadges(player) {
       {player.is_captain && (
         <span className="athletes__badge athletes__badge--captain">C</span>
       )}
-      {player.is_setter && (
+      {getPlayingPosition(player) === "setter" && (
         <span className="athletes__badge athletes__badge--setter">L</span>
       )}
     </span>
@@ -58,7 +58,6 @@ function Athletes() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [positionFilter, setPositionFilter] = useState("all");
-  const [badgeFilters, setBadgeFilters] = useState({});
 
   useEffect(() => {
     async function fetchPlayers() {
@@ -69,15 +68,8 @@ function Athletes() {
     fetchPlayers();
   }, []);
 
-  function toggleBadgeFilter(key) {
-    setBadgeFilters((prev) => ({ ...prev, [key]: !prev[key] }));
-  }
-
   const filtered = useMemo(() => {
     const term = search.toLowerCase();
-    const activeBadgeKeys = SPECIAL_BADGE_FIELDS.filter(
-      (badge) => badgeFilters[badge.key],
-    );
 
     return players.filter((p) => {
       const matchesSearch =
@@ -87,21 +79,14 @@ function Athletes() {
 
       if (
         positionFilter !== "all" &&
-        (p.position || "all-around") !== positionFilter
-      ) {
-        return false;
-      }
-
-      if (
-        activeBadgeKeys.length > 0 &&
-        !activeBadgeKeys.some((badge) => Boolean(p[badge.field]))
+        getPlayingPosition(p) !== positionFilter
       ) {
         return false;
       }
 
       return true;
     });
-  }, [players, search, positionFilter, badgeFilters]);
+  }, [players, search, positionFilter]);
 
   if (loading) {
     return (
@@ -125,7 +110,7 @@ function Athletes() {
 
       <div className="athletes__filters">
         <label className="athletes__filter-item">
-          <span>Posicao</span>
+          <span>Posição</span>
           <select
             value={positionFilter}
             onChange={(e) => setPositionFilter(e.target.value)}
@@ -138,24 +123,6 @@ function Athletes() {
             ))}
           </select>
         </label>
-      </div>
-
-      <div className="athletes__badge-filters">
-        {SPECIAL_BADGE_FIELDS.map((badge) => (
-          <label
-            key={badge.key}
-            className={`athletes__badge-filter${
-              badgeFilters[badge.key] ? " athletes__badge-filter--active" : ""
-            }`}
-          >
-            <input
-              type="checkbox"
-              checked={Boolean(badgeFilters[badge.key])}
-              onChange={() => toggleBadgeFilter(badge.key)}
-            />
-            {badge.label}
-          </label>
-        ))}
       </div>
 
       <ul className="athletes__list">
@@ -191,9 +158,12 @@ function Athletes() {
                   {p.name}
                   {p.nickname ? ` (${p.nickname})` : ""}
                 </span>
+                <span className="athletes__position">
+                  {getPlayingPositionLabel(p)}
+                </span>
               </span>
               <span className="athletes__meta">
-                {(p.is_captain || p.is_setter) && positionBadges(p)}
+                {(p.is_captain || getPlayingPosition(p) === "setter") && positionBadges(p)}
                 <span className="athletes__gender">
                   {p.gender === "F" ? "♀" : "♂"}
                 </span>

@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../../app/AuthContext";
+import { Link } from "react-router-dom";
 import GameCard from "../../components/GameCard/GameCard";
+import RegistrationSituation from "../../components/RegistrationSituation/RegistrationSituation";
 import { supabase } from "../../lib/supabase";
 import {
   getActiveAnnouncements,
@@ -66,6 +68,7 @@ function normalizeGame(game) {
     location: game.location,
     status: game.status || "active",
     notes: game.notes || null,
+    force_open: game.force_open === true,
     mapUrl: resolveMapUrl(game),
   };
 }
@@ -80,7 +83,7 @@ function getTodayDateString() {
 
 function getGameDateTime(game) {
   if (!game?.date || !game?.time) return null;
-  const dateTime = new Date(`${game.date}T${game.time}:00`);
+  const dateTime = new Date(`${String(game.date).slice(0, 10)}T${String(game.time).slice(0, 5)}:00`);
   return Number.isNaN(dateTime.getTime()) ? null : dateTime;
 }
 
@@ -136,6 +139,7 @@ function Home() {
   const [loadError, setLoadError] = useState("");
   const [streak, setStreak] = useState(0);
   const [now, setNow] = useState(() => Date.now());
+  const [registrationRefresh, setRegistrationRefresh] = useState(0);
   const realtimeDebounceRef = useRef(null);
   const gamesDataRef = useRef([]);
 
@@ -182,6 +186,7 @@ const fetchGames = useCallback(async () => {
     if (currentGames.length === 0) return;
 
     const registrationCounts = await getRegistrationCountsByGame(currentGames);
+    setRegistrationRefresh((current) => current + 1);
 
     setGames((previousGames) =>
       previousGames.map((game) => ({
@@ -278,6 +283,10 @@ const fetchGames = useCallback(async () => {
         </p>
       </div>
 
+      {!loading && !loadError && nextGame && user?.id && (
+        <RegistrationSituation game={nextGame.game} playerId={user.id} now={now} refreshKey={registrationRefresh} />
+      )}
+
       {!loading && (streak > 0 || countdownLabel) && (
         <div className="home__highlights">
           {streak > 0 && (
@@ -347,6 +356,7 @@ const fetchGames = useCallback(async () => {
           </ul>
         </div>
       )}
+      <Link className="demo-entry" to="/demo">Experimentar com dados fictícios</Link>
     </div>
   );
 }

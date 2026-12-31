@@ -5,7 +5,6 @@ import {
   PLAYER_POSITIONS,
   PLAYER_POSITION_LABELS,
   SKILL_LEVELS,
-  SPECIAL_BADGE_FIELDS,
 } from "../../../domain/constants";
 import {
   getGameRegistrations,
@@ -13,7 +12,6 @@ import {
   updateGuestLevel,
   updatePlayerLevel,
   updatePlayerPosition,
-  updatePlayerSpecialBadges,
 } from "../../../services/supabaseService.js";
 import "./AdminTabs.css";
 
@@ -24,7 +22,6 @@ function AdminLevels({ players, loadingPlayers, onRefreshPlayers }) {
   const [search, setSearch] = useState("");
   const [levelFilter, setLevelFilter] = useState("all");
   const [positionFilter, setPositionFilter] = useState("all");
-  const [badgeFilters, setBadgeFilters] = useState({});
   const [games, setGames] = useState([]);
   const [selectedGameId, setSelectedGameId] = useState("");
   const [gameGuests, setGameGuests] = useState([]);
@@ -38,15 +35,8 @@ function AdminLevels({ players, loadingPlayers, onRefreshPlayers }) {
       .trim();
   }
 
-  function toggleBadgeFilter(key) {
-    setBadgeFilters((prev) => ({ ...prev, [key]: !prev[key] }));
-  }
-
   const filteredPlayers = useMemo(() => {
     const searchValue = normalizeSearch(search);
-    const activeBadgeKeys = SPECIAL_BADGE_FIELDS.filter(
-      (badge) => badgeFilters[badge.key],
-    );
 
     return players.filter((player) => {
       if (searchValue) {
@@ -71,16 +61,9 @@ function AdminLevels({ players, loadingPlayers, onRefreshPlayers }) {
         return false;
       }
 
-      if (
-        activeBadgeKeys.length > 0 &&
-        !activeBadgeKeys.some((badge) => Boolean(player[badge.field]))
-      ) {
-        return false;
-      }
-
       return true;
     });
-  }, [players, search, levelFilter, positionFilter, badgeFilters]);
+  }, [players, search, levelFilter, positionFilter]);
 
   useEffect(() => {
     let active = true;
@@ -177,46 +160,11 @@ function AdminLevels({ players, loadingPlayers, onRefreshPlayers }) {
     });
   }
 
-  function handleSetterChange(player, checked) {
-    updatePosition(player.id, {
-      is_captain: Boolean(player.is_captain),
-      is_setter: checked,
-      position: player.position || "all-around",
-    });
-  }
-
   function handlePositionChange(player, position) {
     updatePosition(player.id, {
       is_captain: Boolean(player.is_captain),
       is_setter: Boolean(player.is_setter),
       position,
-    });
-  }
-
-  async function updateSpecialBadges(id, nextValues) {
-    const success = await updatePlayerSpecialBadges(id, nextValues);
-
-    if (!success) {
-      setError("Nao foi possivel atualizar os badges especiais.");
-      return;
-    }
-
-    setError("");
-    await onRefreshPlayers({ silent: true });
-  }
-
-  function handleSpecialBadgeChange(player, field, checked) {
-    updateSpecialBadges(player.id, {
-      badgeMonsterBlock:
-        field === "badgeMonsterBlock"
-          ? checked
-          : Boolean(player.badge_monster_block),
-      badgeSuperSpike:
-        field === "badgeSuperSpike"
-          ? checked
-          : Boolean(player.badge_super_spike),
-      badgeGuardian:
-        field === "badgeGuardian" ? checked : Boolean(player.badge_guardian),
     });
   }
 
@@ -296,24 +244,6 @@ function AdminLevels({ players, loadingPlayers, onRefreshPlayers }) {
         </label>
       </div>
 
-      <div className="admin-tab__position-row">
-        {SPECIAL_BADGE_FIELDS.map((badge) => (
-          <label
-            key={badge.key}
-            className={`admin-tab__check-label${
-              badgeFilters[badge.key] ? " admin-tab__check-label--active" : ""
-            }`}
-          >
-            <input
-              type="checkbox"
-              checked={Boolean(badgeFilters[badge.key])}
-              onChange={() => toggleBadgeFilter(badge.key)}
-            />
-            {badge.label}
-          </label>
-        ))}
-      </div>
-
       {filteredPlayers.length === 0 && (
         <p className="admin-tab__restricted">Nenhum jogador encontrado.</p>
       )}
@@ -341,7 +271,6 @@ function AdminLevels({ players, loadingPlayers, onRefreshPlayers }) {
 
             <div className="admin-tab__level-grid">
               <div className="admin-tab__level-section">
-                <span className="admin-tab__section-label">Funcoes</span>
                 <div className="admin-tab__check-grid">
                   <label
                     className={`admin-tab__check-label${
@@ -353,26 +282,14 @@ function AdminLevels({ players, loadingPlayers, onRefreshPlayers }) {
                       checked={Boolean(p.is_captain)}
                       onChange={(e) => handleCaptainChange(p, e.target.checked)}
                     />
-                    Capitao
+                    Capitão
                   </label>
 
-                  <label
-                    className={`admin-tab__check-label${
-                      p.is_setter ? " admin-tab__check-label--active" : ""
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={Boolean(p.is_setter)}
-                      onChange={(e) => handleSetterChange(p, e.target.checked)}
-                    />
-                    Levantador
-                  </label>
                 </div>
               </div>
 
               <div className="admin-tab__level-section">
-                <span className="admin-tab__section-label">Posicao</span>
+                <span className="admin-tab__section-label">Posição</span>
                 <select
                   className="admin-tab__select admin-tab__select--position"
                   value={p.position || "all-around"}
@@ -380,79 +297,12 @@ function AdminLevels({ players, loadingPlayers, onRefreshPlayers }) {
                 >
                   {POSITION_OPTIONS.map((position) => (
                     <option key={position} value={position}>
-                      {position}
+                      {PLAYER_POSITION_LABELS[position] || position}
                     </option>
                   ))}
                 </select>
               </div>
 
-              <div className="admin-tab__level-section admin-tab__level-section--special">
-                <span className="admin-tab__section-label">
-                  Badges Especiais
-                </span>
-                <div className="admin-tab__check-grid admin-tab__check-grid--special">
-                  <label
-                    className={`admin-tab__check-label${
-                      p.badge_monster_block
-                        ? " admin-tab__check-label--active"
-                        : ""
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={Boolean(p.badge_monster_block)}
-                      onChange={(e) =>
-                        handleSpecialBadgeChange(
-                          p,
-                          "badgeMonsterBlock",
-                          e.target.checked,
-                        )
-                      }
-                    />
-                    Monster Block
-                  </label>
-
-                  <label
-                    className={`admin-tab__check-label${
-                      p.badge_super_spike
-                        ? " admin-tab__check-label--active"
-                        : ""
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={Boolean(p.badge_super_spike)}
-                      onChange={(e) =>
-                        handleSpecialBadgeChange(
-                          p,
-                          "badgeSuperSpike",
-                          e.target.checked,
-                        )
-                      }
-                    />
-                    Super Spike
-                  </label>
-
-                  <label
-                    className={`admin-tab__check-label${
-                      p.badge_guardian ? " admin-tab__check-label--active" : ""
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={Boolean(p.badge_guardian)}
-                      onChange={(e) =>
-                        handleSpecialBadgeChange(
-                          p,
-                          "badgeGuardian",
-                          e.target.checked,
-                        )
-                      }
-                    />
-                    Guardian
-                  </label>
-                </div>
-              </div>
             </div>
           </li>
         ))}

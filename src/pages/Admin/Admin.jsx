@@ -14,8 +14,6 @@ import AdminLevels from "./tabs/AdminLevels";
 import AdminPending from "./tabs/AdminPending";
 import AdminPlayers from "./tabs/AdminPlayers";
 import AdminPresence from "./tabs/AdminPresence";
-import AdminScoring from "./tabs/AdminScoring";
-import AdminStatistics from "./tabs/AdminStatistics";
 
 function Admin() {
   const { user } = useAuth();
@@ -51,8 +49,6 @@ function Admin() {
     { key: "games", label: "Jogos" },
     { key: "announcements", label: "Avisos" },
     { key: "presence", label: "Presenças" },
-    { key: "statistics", label: "Estatísticas" },
-    { key: "scoring", label: "Anotadores" },
     { key: "audit", label: "Auditoria" },
     ...(userIsSuperAdmin ? [{ key: "levels", label: "Níveis" }] : []),
     { key: "draw", label: "Sorteio" },
@@ -113,8 +109,6 @@ function Admin() {
         {activeTab === "games" && <AdminGames />}
         {activeTab === "announcements" && <AdminAnnouncements />}
         {activeTab === "presence" && <AdminPresence />}
-        {activeTab === "statistics" && <AdminStatistics />}
-        {activeTab === "scoring" && <AdminScoring />}
         {activeTab === "audit" && <AdminAudit refreshKey={auditRefreshKey} />}
         {activeTab === "levels" && userIsSuperAdmin && (
           <AdminLevels

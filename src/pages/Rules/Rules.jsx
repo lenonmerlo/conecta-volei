@@ -109,14 +109,14 @@ function Rules() {
 
       <div className="rules__sections">
         {RULE_SECTIONS.map((section, index) => (
-          <section
+          <details
             key={section.id}
             className="rules__section"
             aria-labelledby={`rules-${section.id}`}
           >
-            <h3 id={`rules-${section.id}`} className="rules__section-title">
+            <summary id={`rules-${section.id}`} className="rules__section-title">
               {index + 1}. {section.title}
-            </h3>
+            </summary>
 
             <ul className="rules__list">
               {section.items.map((item) => {
@@ -139,7 +139,7 @@ function Rules() {
                 );
               })}
             </ul>
-          </section>
+          </details>
         ))}
       </div>
 

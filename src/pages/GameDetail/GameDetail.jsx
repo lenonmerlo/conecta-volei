@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import JoinList from "../../components/JoinList/JoinList";
 import { PLAYER_STATUS, PLAYER_TYPE } from "../../domain/constants";
+import { getPlayingPositionLabel } from "../../domain/playerPosition";
 import { supabase } from "../../lib/supabase";
 import {
   getGameContext,
@@ -543,6 +544,7 @@ function GameDetail() {
                     >
                       <span className="game-detail__name">
                         {formatName(player)}
+                        <span className="team-player-position">{getPlayingPositionLabel(player)}</span>
                       </span>
                       <span className="game-detail__player-meta">
                         {hasCaptainBadge(player) && (

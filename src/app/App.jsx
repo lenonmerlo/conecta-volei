@@ -1,6 +1,6 @@
 import { RefreshCw } from "lucide-react";
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import escudoConecta from "../assets/conecta-logo.webp";
 import BottomNav from "../components/BottomNav/BottomNav";
 import { isAdmin } from "../domain/admins";
@@ -12,7 +12,6 @@ const AthleteProfile = lazy(
   () => import("../pages/AthleteProfile/AthleteProfile"),
 );
 const Athletes = lazy(() => import("../pages/Athletes/Athletes"));
-const Awards = lazy(() => import("../pages/Awards/Awards"));
 const GameDetail = lazy(() => import("../pages/GameDetail/GameDetail"));
 const Home = lazy(() => import("../pages/Home/Home"));
 const IconLab = lazy(() => import("../pages/IconLab/IconLab"));
@@ -21,12 +20,14 @@ const MatchScoring = lazy(() => import("../pages/MatchScoring/MatchScoring"));
 const Profile = lazy(() => import("../pages/Profile/Profile"));
 const Rules = lazy(() => import("../pages/Rules/Rules"));
 const Teams = lazy(() => import("../pages/Teams/Teams"));
+const Demo = lazy(() => import("../pages/Demo/Demo"));
 
 function RoutesFallback() {
   return <div className="app__loading">Carregando pagina...</div>;
 }
 
 function AppShell() {
+  const { pathname } = useLocation();
   const {
     user,
     checkingSession,
@@ -36,7 +37,11 @@ function AppShell() {
     logout,
   } = useAuth();
 
-  if (window.location.pathname.startsWith("/score/")) {
+  if (pathname === "/demo") {
+    return <Suspense fallback={<RoutesFallback />}><Demo /></Suspense>;
+  }
+
+  if (pathname.startsWith("/score/")) {
     return (
       <Suspense fallback={<RoutesFallback />}>
         <Routes>
@@ -137,8 +142,8 @@ function AppShell() {
             <Route path="/profile" element={<Profile />} />
             <Route path="/game/:id" element={<GameDetail />} />
             <Route path="/teams" element={<Teams />} />
-            <Route path="/voting/:gameId" element={<Navigate to="/awards" replace />} />
-            <Route path="/awards" element={<Awards />} />
+            <Route path="/voting/:gameId" element={<Navigate to="/" replace />} />
+            <Route path="/awards" element={<Navigate to="/" replace />} />
             <Route path="/icon-lab" element={<IconLab />} />
             <Route
               path="/admin"

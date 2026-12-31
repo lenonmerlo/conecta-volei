@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Button from "../../components/Button/Button";
+import FavoritePosition from "../../components/FavoritePosition/FavoritePosition";
 import PlayerStats from "../../components/PlayerStats/PlayerStats";
+import { getPlayingPositionLabel } from "../../domain/playerPosition";
 import { getPlayerById } from "../../services/supabaseService.js";
 import "./AthleteProfile.css";
 
@@ -78,11 +80,17 @@ function AthleteProfile() {
           )}
         </div>
         <div className="athlete-profile__headline">
-          <h2>{athlete.name}</h2>
+          <div className="athlete-profile__name-row">
+            <h2>{athlete.name}</h2>
+            <span className="athlete-profile__position">
+              {getPlayingPositionLabel(athlete)}
+            </span>
+          </div>
           {athlete.nickname && <p>({athlete.nickname})</p>}
         </div>
       </header>
 
+      <FavoritePosition key={athlete.id} playerId={athlete.id} />
       <PlayerStats playerId={athlete.id} />
     </div>
   );

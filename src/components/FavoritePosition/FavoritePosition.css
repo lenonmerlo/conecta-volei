@@ -1,0 +1,5 @@
+.favorite-position { width: 100%; min-width: 0; display: grid; gap: 0.6rem; text-align: left; }
+.favorite-position label { color: var(--cv-primary-soft); font-weight: 600; }
+.favorite-position__controls { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.favorite-position select { flex: 1 1 180px; min-width: 0; max-width: 100%; min-height: 44px; padding: 0.65rem; border-radius: 10px; border: 1px solid var(--cv-border); background: var(--cv-bg-1, #0a1420); color: var(--cv-text); font: inherit; }
+.favorite-position p { color: var(--cv-primary-soft); font-size: 0.85rem; }

@@ -21,6 +21,7 @@ export {
   updatePlayerLevel,
   updatePlayerPosition,
   updatePlayerProfile,
+  updatePlayerFavoritePosition,
   updatePlayerSpecialBadges,
   updatePlayerStatus,
 } from "./supabase/players.js";

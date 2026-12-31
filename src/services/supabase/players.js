@@ -69,7 +69,7 @@ export async function getPublicPlayers() {
   const { data, error } = await supabase
     .from("players")
     .select(
-      "id, name, nickname, gender, status, avatar_url, is_captain, is_setter, position, badge_monster_block, badge_super_spike, badge_guardian, badge_mvp, badge_maestro, badge_super_ace",
+      "id, name, nickname, gender, status, avatar_url, is_captain, is_setter, position, favorite_position",
     )
     .order("name");
 
@@ -348,6 +348,24 @@ export async function updatePlayerSpecialBadges(
     .eq("id", playerId);
 
   return !error;
+}
+
+export async function updatePlayerFavoritePosition(playerId, position) {
+  if (!["setter", "attacker", "libero", "all-around"].includes(position)) {
+    return { success: false, error: "Escolha uma posição válida." };
+  }
+
+  const { data, error } = await supabase
+    .from("players")
+    .update({ favorite_position: position })
+    .eq("id", playerId)
+    .select("id, favorite_position")
+    .maybeSingle();
+
+  if (error || !data) {
+    return { success: false, error: error?.message || "Não foi possível salvar a posição favorita." };
+  }
+  return { success: true, player: data };
 }
 
 export async function updatePlayerProfile(playerId, { nickname, whatsapp }) {

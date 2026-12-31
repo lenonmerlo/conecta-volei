@@ -195,7 +195,7 @@ export async function autoMigrateGuests(
 
 export async function getGameRegistrations(
   gameId,
-  { autoMigrate = true, context = null } = {},
+  { autoMigrate = true, context = null, throwOnError = false } = {},
 ) {
   const canonicalGameId =
     context?.canonicalGameId || (await resolveGameId(gameId));
@@ -235,6 +235,7 @@ export async function getGameRegistrations(
 
   if (error) {
     console.error("[Supabase] Falha ao carregar inscricoes do jogo:", error);
+    if (throwOnError) throw error;
     return [];
   }
 

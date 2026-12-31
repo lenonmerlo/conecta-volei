@@ -179,6 +179,25 @@ npm run dev
 
 Aplicação local: `http://localhost:5173`
 
+### Demonstração sem dados reais
+
+Abra `/demo` ou use o link de demonstração no login e na Home. A página usa
+jogadores e inscrições fictícios para experimentar os estados da Home, consultar
+atletas, sortear times e fazer trocas. O sorteio em demonstração não consulta os
+serviços de partidas e não oferece confirmação ou gravação no banco. Sair da
+página descarta as simulações.
+
+### Posição preferida e sorteio
+
+O atleta escolhe a posição favorita no próprio perfil. O sorteio prioriza
+`favorite_position`; quando ela não foi preenchida, utiliza `position`.
+A antiga flag `is_setter` dos membros não define mais a distribuição. Convidados
+mantêm sua indicação de levantador. A migration
+`20261231100000_player_favorite_position.sql` registra a coluna necessária.
+
+A Home exibe a situação pessoal no próximo jogo e atualiza a consulta quando as
+inscrições mudam. Essa consulta não executa migrações automáticas de convidados.
+
 ### Scripts
 
 ```bash
