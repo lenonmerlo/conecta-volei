@@ -1,26 +1,27 @@
 @import url("https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=Teko:wght@500;600;700&display=swap");
 
 :root {
-  --cv-bg-0: #0a1420;
-  --cv-bg-1: #0f2035;
-  --cv-bg-2: #142c46;
-  --cv-surface: #163050;
-  --cv-surface-soft: #1d3c5c;
-  --cv-border: #35577a;
-  --cv-stroke: #35577a;
-  --cv-primary: #3e6fb0;
-  --cv-primary-soft: #a8c8ed;
-  --cv-energy: #3e6fb0;
-  --cv-energy-soft: #a8c8ed;
+  color-scheme: light;
+  --cv-bg-0: #f7f8f2;
+  --cv-bg-1: #ffffff;
+  --cv-bg-2: #eef4eb;
+  --cv-surface: #ffffff;
+  --cv-surface-soft: #edf5ee;
+  --cv-border: #d8e4d9;
+  --cv-stroke: #d8e4d9;
+  --cv-primary: #16865b;
+  --cv-primary-soft: #23664e;
+  --cv-energy: #16865b;
+  --cv-energy-soft: #ddf58a;
   --cv-pink: #ff6fa8;
   --cv-pink-soft: #ffd3e6;
-  --cv-text: #f4f7fb;
-  --cv-muted: #b8c6d6;
-  --cv-success: #5fae8e;
-  --cv-danger: #cf6f7f;
-  --cv-radius: 16px;
-  --cv-shadow: 0 16px 40px rgba(2, 12, 22, 0.45);
-  --cv-shadow-soft: 0 10px 24px rgba(5, 15, 26, 0.35);
+  --cv-text: #153e32;
+  --cv-muted: #596e63;
+  --cv-success: #16865b;
+  --cv-danger: #b83848;
+  --cv-radius: 22px;
+  --cv-shadow: 0 12px 32px rgba(21, 62, 50, 0.08);
+  --cv-shadow-soft: 0 4px 18px rgba(21, 62, 50, 0.05);
 }
 
 * {
@@ -38,23 +39,7 @@ body {
 body {
   font-family: "Barlow", "Segoe UI", sans-serif;
   color: var(--cv-text);
-  background:
-    radial-gradient(
-      circle at 12% 16%,
-      rgba(143, 177, 200, 0.16),
-      transparent 36%
-    ),
-    radial-gradient(
-      circle at 82% 8%,
-      rgba(201, 164, 106, 0.1),
-      transparent 30%
-    ),
-    linear-gradient(
-      160deg,
-      var(--cv-bg-0) 0%,
-      var(--cv-bg-1) 52%,
-      var(--cv-bg-2) 100%
-    );
+  background: radial-gradient(ellipse at 85% 0%, #e4efd4, transparent 55%), var(--cv-bg-0);
   background-attachment: fixed;
   background-color: var(--cv-bg-0);
   text-rendering: optimizeLegibility;
@@ -82,9 +67,9 @@ h1,
 h2,
 h3 {
   margin: 0;
-  font-family: "Teko", "Barlow", sans-serif;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-family: "Barlow", "Segoe UI", sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.025em;
   color: var(--cv-text);
 }
 

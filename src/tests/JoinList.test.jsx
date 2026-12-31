@@ -38,6 +38,31 @@ function makeGame(overrides = {}) {
 }
 
 describe("JoinList", () => {
+  it("reutiliza as inscrições da partida e reflete atualizações sem novas consultas", () => {
+    const props = { game: makeGame(), onUpdate: vi.fn() };
+    const view = render(<JoinList {...props} registrations={[
+      { id: "r1", player_id: "p1", slot: "main" },
+      { id: "g1", guest_id: "guest1", invited_by: "p1", slot: "guests", guest: { name: "Visitante" } },
+    ]} />);
+    expect(screen.getByText("Voce esta inscrito neste jogo.")).toBeInTheDocument();
+    expect(screen.getByText("Visitante")).toBeInTheDocument();
+    expect(mockGetGameRegistrations).not.toHaveBeenCalled();
+    expect(mockGetGuestsByInviterFromTable).not.toHaveBeenCalled();
+    view.rerender(<JoinList {...props} registrations={[]} />);
+    expect(screen.getByRole("button", { name: "Entrar na lista" })).toBeInTheDocument();
+    expect(screen.queryByText("Visitante")).not.toBeInTheDocument();
+  });
+
+  it("recarrega uma única vez pelo pai depois de uma inscrição", async () => {
+    mockJoinGame.mockResolvedValue(true);
+    const onUpdate = vi.fn().mockResolvedValue(undefined);
+    render(<JoinList game={makeGame()} onUpdate={onUpdate} registrations={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Entrar na lista" }));
+    await waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(1));
+    expect(mockGetGameRegistrations).not.toHaveBeenCalled();
+    expect(mockIsPlayerRegistered).not.toHaveBeenCalled();
+  });
+
   beforeEach(() => {
     mockUseAuth.mockReset();
     mockGetAllPlayers.mockReset();

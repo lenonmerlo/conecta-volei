@@ -1,649 +1,114 @@
-// Componente de inscricao na lista de um jogo
-
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "../../app/AuthContext";
-import { PLAYER_TYPE } from "../../domain/constants";
-import {
-  getAllPlayers,
-  getGameRegistrations,
-  getGuestsByInviterFromTable,
-  isPlayerRegistered,
-  joinGame,
-  leaveGame,
-  registerGuest,
-  removeGuest,
-} from "../../services/supabaseService.js";
+import { getGameRegistrations, getGuestsByInviterFromTable, isPlayerRegistered, joinGame, leaveGame, registerGuest, removeGuest } from "../../services/supabaseService.js";
 import Button from "../Button/Button";
 import "./JoinList.css";
 
-const MAX_MAIN_LIST = 21;
-
-function getRegistrationSlot(registration) {
-  if (registration.slot) return registration.slot;
-  if (registration.guest_name || registration.guest_id) return "guests";
-  return "main";
+function restriction(status) {
+  return { inactive: "Seu cadastro está inativo e não pode realizar inscrições.", blocked: "Seu acesso está bloqueado e não pode realizar inscrições.", suspended: "Você está suspenso e não pode realizar inscrições nesta rodada." }[status];
 }
 
-function isAfterSaturday21ForSundayGame(game) {
-  if (game?.day !== "sunday" || !game?.date) return false;
-
-  const sundayDate = new Date(`${game.date}T00:00:00`);
-  if (Number.isNaN(sundayDate.getTime())) return false;
-
-  const cutoff = new Date(sundayDate);
-  cutoff.setDate(cutoff.getDate() - 1);
-  cutoff.setHours(21, 0, 0, 0);
-
-  return Date.now() >= cutoff.getTime();
-}
-
-function getGuestDisplayName(guestRegistration) {
-  return (
-    guestRegistration?.guest?.name ||
-    guestRegistration?.guest_name ||
-    ""
-  ).trim();
-}
-
-function sanitizeMyGuests(guests) {
-  return (guests || []).filter(
-    (guestRegistration) => getGuestDisplayName(guestRegistration).length > 0,
-  );
-}
-
-function getRegistrationRestriction(status) {
-  const messages = {
-    inactive: "Seu cadastro está inativo e não pode realizar inscrições.",
-    blocked: "Seu acesso está bloqueado e não pode realizar inscrições.",
-    suspended:
-      "Você está suspenso e não pode realizar inscrições nesta rodada.",
-  };
-
-  return messages[status] || null;
-}
-
-function JoinList({ game, onUpdate }) {
+export default function JoinList({ game, onUpdate, registrations: providedRows }) {
   const { user } = useAuth();
-  const isSundayGame = game?.day === "sunday";
-  const [step, setStep] = useState("idle"); // idle | adding | confirm
-  const [addMode, setAddMode] = useState(null); // 'member' | 'guest'
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedMember, setSelectedMember] = useState(null);
-  const [guestName, setGuestName] = useState("");
-  const [guestGender, setGuestGender] = useState("M");
-  const [guestIsSetter, setGuestIsSetter] = useState(false);
+  const [fetchedRows, setRows] = useState([]);
+  const [fetchedGuests, setGuests] = useState([]);
+  const shared = providedRows !== undefined;
+  const rows = providedRows ?? fetchedRows;
+  const guests = shared ? rows.filter((row) => row.guest_id &&
+    (row.guest?.invited_by === user?.id || row.invited_by === user?.id)) : fetchedGuests;
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [players, setPlayers] = useState([]);
-  const [registrations, setRegistrations] = useState([]);
-  const [myGuests, setMyGuests] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [actionLoading, setActionLoading] = useState(false);
-  const [showLateLeaveModal, setShowLateLeaveModal] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState("");
+  const [gender, setGender] = useState("M");
+  const [setter, setSetter] = useState(false);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const mine = rows.find((row) => row.player_id === user?.id);
 
   useEffect(() => {
+    if (shared) return undefined;
     let active = true;
+    Promise.all([getGameRegistrations(game.id), user?.id ? getGuestsByInviterFromTable(game.id, user.id) : Promise.resolve([])])
+      .then(([registrations, myGuests]) => { if (active) { setRows(registrations || []); setGuests(myGuests || []); } })
+      .catch(() => { if (active) setError("Não foi possível carregar as inscrições."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [game.id, user?.id, shared]);
 
-    async function loadData() {
-      setLoading(true);
-      const [allPlayers, allRegistrations, inviterGuests] = await Promise.all([
-        getAllPlayers(),
-        getGameRegistrations(game.id),
-        user?.id
-          ? getGuestsByInviterFromTable(game.id, user.id)
-          : Promise.resolve([]),
-      ]);
-
-      if (!active) return;
-
-      setPlayers(allPlayers || []);
-      setRegistrations(allRegistrations || []);
-      setMyGuests(sanitizeMyGuests(inviterGuests));
-      setLoading(false);
-    }
-
-    loadData();
-
-    return () => {
-      active = false;
-    };
-  }, [game.id, user?.id]);
-
-  async function refreshData() {
-    const [updatedRegistrations, inviterGuests] = await Promise.all([
-      getGameRegistrations(game.id),
-      user?.id
-        ? getGuestsByInviterFromTable(game.id, user.id)
-        : Promise.resolve([]),
-    ]);
-
-    setRegistrations(updatedRegistrations || []);
-    setMyGuests(sanitizeMyGuests(inviterGuests));
+  async function refresh() {
+    if (shared) { await onUpdate(); return; }
+    const [registrations, myGuests] = await Promise.all([getGameRegistrations(game.id), getGuestsByInviterFromTable(game.id, user.id)]);
+    setRows(registrations || []); setGuests(myGuests || []); onUpdate();
   }
 
-  const registeredPlayerIds = useMemo(
-    () =>
-      new Set(
-        registrations
-          .map((registration) => registration.player_id)
-          .filter(Boolean),
-      ),
-    [registrations],
-  );
-
-  const mainListCount = useMemo(
-    () =>
-      registrations.filter(
-        (registration) => getRegistrationSlot(registration) === "main",
-      ).length,
-    [registrations],
-  );
-
-  const userId = user?.id;
-
-  const currentUserRegistrationSlot = useMemo(() => {
-    if (!userId) return null;
-
-    const registration = registrations.find(
-      (item) => item.player_id === userId,
-    );
-
-    return registration ? getRegistrationSlot(registration) : null;
-  }, [registrations, userId]);
-
-  const alreadyIn = Boolean(userId && registeredPlayerIds.has(userId));
-  const hasMyGuests = myGuests.length > 0;
-
-  const myAddedMembersOnMainCount = useMemo(
-    () =>
-      registrations.filter(
-        (registration) =>
-          getRegistrationSlot(registration) === "main" &&
-          registration.player_id &&
-          registration.player_id !== userId &&
-          registration.invited_by === userId,
-      ).length,
-    [registrations, userId],
-  );
-
-  const canAddRegisteredMember = myAddedMembersOnMainCount < 1;
-
-  const registeredMembers = players.filter(
-    (player) =>
-      player.id !== user.id &&
-      player.type === PLAYER_TYPE.MEMBER &&
-      !registeredPlayerIds.has(player.id),
-  );
-
-  const filteredMembers = searchTerm.trim()
-    ? registeredMembers.filter(
-        (m) =>
-          m.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          m.whatsapp.includes(searchTerm),
-      )
-    : [];
-
-  async function handleRemoveGuest(guestId) {
-    setActionLoading(true);
-    const success = await removeGuest(guestId);
-    setActionLoading(false);
-
-    if (!success) {
-      setError("Nao foi possivel remover o convidado.");
-      return;
-    }
-
-    setError("");
-    await refreshData();
-    onUpdate();
+  async function run(action) {
+    if (busy || !user) return;
+    setBusy(true); setError("");
+    try { await action(); } catch { setError("Não foi possível concluir. Confira sua conexão."); }
+    finally { setBusy(false); }
   }
 
-  async function handleJoinSelf() {
-    if (alreadyIn) {
-      setNotice("");
-      setError("Jogador ja esta na lista.");
-      return;
-    }
-
-    const loggedUser = players.find((player) => player.id === user.id);
-    const userStatus = loggedUser?.status || user?.status;
-
-    const restrictionMessage = getRegistrationRestriction(userStatus);
-
-    if (restrictionMessage) {
-      setNotice("");
-      setError(restrictionMessage);
-      return;
-    }
-
-    if (userStatus === "penalized") {
-      setNotice("Você está penalizado e entrará na lista de espera");
-    } else {
-      setNotice("");
-    }
-
-    setActionLoading(true);
-
-    const playerAlreadyRegistered = await isPlayerRegistered(game.id, user.id);
-    if (playerAlreadyRegistered) {
-      setActionLoading(false);
-      setError("Jogador ja esta na lista.");
-      return;
-    }
-
-    const slot = mainListCount < MAX_MAIN_LIST ? "main" : "waitlist";
-    const success = await joinGame(game.id, user.id, slot);
-    setActionLoading(false);
-
-    if (!success) {
-      setError("Nao foi possivel entrar na lista.");
-      return;
-    }
-
-    setStep("adding");
-    setError("");
-    await refreshData();
-    onUpdate();
+  function joinSelf() {
+    run(async () => {
+      if (restriction(user.status)) { setError(restriction(user.status)); return; }
+      if (mine || (!shared && await isPlayerRegistered(game.id, user.id))) { setError("Jogador já está na lista."); return; }
+      const slot = rows.filter((row) => row.slot === "main").length < 21 ? "main" : "waitlist";
+      if (!await joinGame(game.id, user.id, slot)) { setError("Não foi possível entrar na lista."); return; }
+      setNotice(user.status === "penalized" ? "Você está penalizado e entrará na lista de espera" : "Inscrição realizada.");
+      await refresh();
+    });
   }
 
-  async function executeLeave() {
-    setActionLoading(true);
-    const success = await leaveGame(game.id, user.id);
-    setActionLoading(false);
-
-    if (!success) {
-      setError("Nao foi possivel sair da lista.");
-      return;
-    }
-
-    setStep("idle");
-    setAddMode(null);
-    setSelectedMember(null);
-    setGuestName("");
-    setGuestGender("M");
-    setGuestIsSetter(false);
-    setError("");
-    await refreshData();
-    onUpdate();
+  function leave() {
+    run(async () => {
+      if (!await leaveGame(game.id, user.id)) { setError("Não foi possível sair da lista."); return; }
+      setNotice("Inscrição retirada."); await refresh();
+    });
   }
 
-  async function handleLeave() {
-    const shouldConfirmPenalty =
-      currentUserRegistrationSlot === "main" &&
-      isAfterSaturday21ForSundayGame(game);
-
-    if (shouldConfirmPenalty) {
-      setShowLateLeaveModal(true);
-      return;
-    }
-
-    await executeLeave();
+  function requestLeave() {
+    const cutoff = new Date(`${String(game.date).slice(0, 10)}T00:00:00`);
+    cutoff.setDate(cutoff.getDate() - 1); cutoff.setHours(21, 0, 0, 0);
+    if (game.day === "sunday" && mine?.slot === "main" && Date.now() >= cutoff.getTime()) setConfirmLeave(true);
+    else leave();
   }
 
-  async function handleAddMember() {
-    const restrictionMessage = getRegistrationRestriction(user?.status);
-
-    if (restrictionMessage) {
-      setNotice("");
-      setError(restrictionMessage);
-      return;
-    }
-
-    if (!canAddRegisteredMember) {
-      setError("Voce ja adicionou 1 membro cadastrado nesta lista.");
-      setAddMode(null);
-      return;
-    }
-
-    if (!selectedMember) {
-      setError("Selecione um membro.");
-      return;
-    }
-
-    if (registeredPlayerIds.has(selectedMember.id)) {
-      setError("Jogador ja esta na lista.");
-      return;
-    }
-
-    const slot = mainListCount < MAX_MAIN_LIST ? "main" : "waitlist";
-    const success = await joinGame(
-      game.id,
-      selectedMember.id,
-      slot,
-      null,
-      user.id,
-    );
-    if (!success) {
-      setError("Nao foi possivel adicionar o membro.");
-      return;
-    }
-
-    setStep("idle");
-    setAddMode(null);
-    setSelectedMember(null);
-    setSearchTerm("");
-    setError("");
-    await refreshData();
-    onUpdate();
+  function requestGuest() {
+    run(async () => {
+      if (restriction(user.status)) { setError(restriction(user.status)); return; }
+      if (!name.trim()) { setError("Informe o nome do convidado."); return; }
+      if (rows.some((row) => (row.guest?.name || row.guest_name || "").trim().toLocaleLowerCase("pt-BR") === name.trim().toLocaleLowerCase("pt-BR"))) { setError("Convidado já solicitado nesta partida."); return; }
+      const result = await registerGuest(name.trim(), gender, user.id, setter);
+      if (!result.success || !result.guest?.id) { setError(result.error || "Não foi possível cadastrar o convidado."); return; }
+      if (!await joinGame(game.id, null, "guests", null, user.id, result.guest.id)) { setError("Não foi possível solicitar o convidado."); return; }
+      setAdding(false); setName(""); setSetter(false);
+      setNotice("Solicitação enviada. A entrada depende da aprovação de um administrador e só é liberada domingo às 6h, após os membros.");
+      await refresh();
+    });
   }
 
-  async function handleAddGuest() {
-    const restrictionMessage = getRegistrationRestriction(user?.status);
-
-    if (restrictionMessage) {
-      setNotice("");
-      setError(restrictionMessage);
-      return;
-    }
-    if (!guestName.trim()) {
-      setError("Informe o nome do convidado.");
-      return;
-    }
-
-    const guestAlreadyIn = registrations.some(
-      (registration) =>
-        (registration.guest?.name || registration.guest_name || "")
-          .trim()
-          .toLowerCase() === guestName.trim().toLowerCase(),
-    );
-
-    if (guestAlreadyIn) {
-      setError("Convidado ja esta na lista.");
-      return;
-    }
-
-    const day = new Date().getDay();
-    const isGuestWindowClosed = day === 6 || day === 0;
-    const mainCount = registrations.filter((r) => r.slot === "main").length;
-
-    const slot = isSundayGame
-      ? isGuestWindowClosed
-        ? mainCount < MAX_MAIN_LIST
-          ? "main"
-          : "waitlist"
-        : "guests"
-      : mainListCount < MAX_MAIN_LIST
-        ? "main"
-        : "waitlist";
-
-    const guestResult = await registerGuest(
-      guestName.trim(),
-      guestGender,
-      user.id,
-      guestIsSetter,
-    );
-    if (!guestResult.success || !guestResult.guest?.id) {
-      setError(guestResult.error || "Nao foi possivel cadastrar o convidado.");
-      return;
-    }
-
-    const success = await joinGame(
-      game.id,
-      null,
-      slot,
-      null,
-      user.id,
-      guestResult.guest.id,
-    );
-
-    if (!success) {
-      setError("Nao foi possivel adicionar o convidado.");
-      return;
-    }
-
-    setStep("idle");
-    setAddMode(null);
-    setGuestName("");
-    setGuestGender("M");
-    setGuestIsSetter(false);
-    setError("");
-    await refreshData();
-    onUpdate();
-  }
-
-  if (loading) {
-    return (
-      <div className="join-list">
-        <p className="join-list__info">Carregando lista...</p>
-      </div>
-    );
-  }
-
-  if (alreadyIn && step === "idle") {
-    return (
-      <div className="join-list">
-        <p className="join-list__info">Voce esta inscrito neste jogo.</p>
-
-        {hasMyGuests && (
-          <div className="join-list__my-guests">
-            <p className="join-list__info">Seus convidados:</p>
-            <ul className="join-list__results">
-              {myGuests.map((guest) => (
-                <li
-                  key={guest.id}
-                  className="join-list__result join-list__result--guest"
-                >
-                  <span>{getGuestDisplayName(guest)}</span>
-                  <button
-                    className="join-list__remove-guest"
-                    onClick={() => handleRemoveGuest(guest.id)}
-                  >
-                    Remover
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {error && <p className="join-list__error">{error}</p>}
-        {notice && <p className="join-list__info">{notice}</p>}
-        <div className="join-list__actions">
-          <Button
-            variant="secondary"
-            onClick={() => setStep("adding")}
-            disabled={actionLoading}
-          >
-            Adicionar pessoa
-          </Button>
-          <Button
-            variant="danger"
-            onClick={handleLeave}
-            disabled={actionLoading}
-          >
-            Sair da lista
-          </Button>
-        </div>
-
-        {showLateLeaveModal && (
-          <div className="join-list__modal-backdrop">
-            <div className="join-list__modal" role="dialog" aria-modal="true">
-              <p className="join-list__modal-text">
-                Atencao: ao sair da lista agora voce sera penalizado e nao tera
-                prioridade no proximo domingo. Deseja continuar?
-              </p>
-              <div className="join-list__actions">
-                <Button
-                  variant="secondary"
-                  onClick={() => setShowLateLeaveModal(false)}
-                  disabled={actionLoading}
-                >
-                  Cancelar
-                </Button>
-                <Button
-                  variant="danger"
-                  onClick={async () => {
-                    setShowLateLeaveModal(false);
-                    await executeLeave();
-                  }}
-                  disabled={actionLoading}
-                >
-                  Confirmar e sair
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  if (!alreadyIn && step === "idle") {
-    return (
-      <div className="join-list">
-        {hasMyGuests && (
-          <div className="join-list__my-guests">
-            <p className="join-list__info">Seus convidados:</p>
-            <ul className="join-list__results">
-              {myGuests.map((guest) => (
-                <li
-                  key={guest.id}
-                  className="join-list__result join-list__result--guest"
-                >
-                  <span>{getGuestDisplayName(guest)}</span>
-                  <button
-                    className="join-list__remove-guest"
-                    onClick={() => handleRemoveGuest(guest.id)}
-                  >
-                    Remover
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {error && <p className="join-list__error">{error}</p>}
-        {notice && <p className="join-list__info">{notice}</p>}
-        <div className="join-list__actions">
-          <Button onClick={handleJoinSelf} disabled={actionLoading}>
-            Entrar na lista
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setStep("adding");
-              setError("");
-            }}
-            disabled={actionLoading}
-          >
-            Adicionar pessoa
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  if (step === "adding") {
-    return (
-      <div className="join-list">
-        <p className="join-list__info">Deseja adicionar mais alguem?</p>
-        {error && <p className="join-list__error">{error}</p>}
-        {notice && <p className="join-list__info">{notice}</p>}
-
-        {!addMode && (
-          <div className="join-list__actions">
-            {canAddRegisteredMember && (
-              <Button onClick={() => setAddMode("member")} variant="secondary">
-                + Membro cadastrado
-              </Button>
-            )}
-            <Button onClick={() => setAddMode("guest")} variant="secondary">
-              + Convidado externo
-            </Button>
-            <Button onClick={() => setStep("idle")} variant="secondary">
-              Nao, obrigado
-            </Button>
-          </div>
-        )}
-
-        {addMode === "member" && (
-          <div className="join-list__search">
-            <input
-              placeholder="Buscar por nome ou WhatsApp"
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setSelectedMember(null);
-              }}
-            />
-            {filteredMembers.length > 0 && (
-              <ul className="join-list__results">
-                {filteredMembers.map((m) => (
-                  <li
-                    key={m.id}
-                    className={`join-list__result ${selectedMember?.id === m.id ? "join-list__result--selected" : ""}`}
-                    onClick={() => setSelectedMember(m)}
-                  >
-                    {m.name}
-                    {m.nickname ? ` (${m.nickname})` : ""}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {searchTerm.trim() && filteredMembers.length === 0 && (
-              <p className="join-list__empty">Nenhum membro encontrado.</p>
-            )}
-            <div className="join-list__actions">
-              <Button onClick={handleAddMember}>Confirmar</Button>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setAddMode(null);
-                  setSearchTerm("");
-                  setSelectedMember(null);
-                }}
-              >
-                Voltar
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {addMode === "guest" && (
-          <div className="join-list__guest">
-            <input
-              placeholder="Nome do convidado"
-              value={guestName}
-              onChange={(e) => setGuestName(e.target.value)}
-            />
-            <label htmlFor="guest-position">Posição</label>
-            <select
-              id="guest-position"
-              value={guestIsSetter ? "setter" : "line"}
-              onChange={(e) => setGuestIsSetter(e.target.value === "setter")}
-            >
-              <option value="line">Linha</option>
-              <option value="setter">Levantador</option>
-            </select>
-            <select
-              value={guestGender}
-              onChange={(e) => setGuestGender(e.target.value)}
-            >
-              <option value="M">Masculino</option>
-              <option value="F">Feminino</option>
-            </select>
-            <div className="join-list__actions">
-              <Button onClick={handleAddGuest}>Confirmar</Button>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setAddMode(null);
-                  setGuestName("");
-                  setGuestGender("M");
-                  setGuestIsSetter(false);
-                }}
-              >
-                Voltar
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  return null;
+  if (loading && !shared) return <div className="join-list"><p className="join-list__info">Carregando lista...</p></div>;
+  if (!user) return null;
+  return <div className="join-list">
+    {mine && <p className="join-list__info">Voce esta inscrito neste jogo.</p>}
+    <p className="join-list__info">Cada membro faz sua própria inscrição. Convidados precisam de aprovação e só podem ocupar vagas domingo a partir das 6h, com prioridade para membros.</p>
+    {error && <p className="join-list__error" role="alert">{error}</p>}
+    {notice && <p className="join-list__info" role="status">{notice}</p>}
+    <div className="join-list__actions">
+      {mine ? <Button variant="danger" onClick={requestLeave} disabled={busy}>Sair da lista</Button> : <Button onClick={joinSelf} disabled={busy}>Entrar na lista</Button>}
+      <Button variant="secondary" disabled={busy} onClick={() => setAdding((value) => !value)}>Solicitar convidado</Button>
+    </div>
+    {guests.length > 0 && <div className="join-list__my-guests"><p className="join-list__info">Seus convidados:</p><ul className="join-list__results">
+      {guests.map((row) => <li key={row.id} className="join-list__result join-list__result--guest"><span>{row.guest?.name || row.guest_name || "Convidado"}<small className="guest-approval-label">{row.guest_approval_status === "approved" ? row.slot === "guests" ? "Aprovado · aguarda liberação domingo às 6h" : "Aprovado" : "Aguardando aprovação"}</small></span><button type="button" className="join-list__remove-guest" disabled={busy} onClick={() => run(async () => { if (!await removeGuest(row.id)) { setError("Não foi possível remover o convidado."); return; } await refresh(); })}>Remover</button></li>)}
+    </ul></div>}
+    {adding && <div className="join-list__guest">
+      <label htmlFor="guest-name">Nome do convidado</label><input id="guest-name" placeholder="Nome do convidado" value={name} onChange={(event) => setName(event.target.value)} disabled={busy} />
+      <label htmlFor="guest-position">Posição</label><select id="guest-position" value={setter ? "setter" : "line"} onChange={(event) => setSetter(event.target.value === "setter")} disabled={busy}><option value="line">Qualquer posição</option><option value="setter">Levantador</option></select>
+      <label htmlFor="guest-gender">Gênero</label><select id="guest-gender" value={gender} onChange={(event) => setGender(event.target.value)} disabled={busy}><option value="M">Masculino</option><option value="F">Feminino</option></select>
+      <div className="join-list__actions"><Button onClick={requestGuest} disabled={busy}>{busy ? "Enviando..." : "Enviar para aprovação"}</Button><Button variant="secondary" disabled={busy} onClick={() => setAdding(false)}>Cancelar</Button></div>
+    </div>}
+    {confirmLeave && <div className="join-list__modal-backdrop"><div className="join-list__modal" role="dialog" aria-modal="true" aria-label="Confirmar saída"><p className="join-list__modal-text">Atencao: ao sair da lista agora voce sera penalizado e nao tera prioridade no proximo domingo. Deseja continuar?</p><div className="join-list__actions"><Button variant="secondary" disabled={busy} onClick={() => setConfirmLeave(false)}>Cancelar</Button><Button variant="danger" disabled={busy} onClick={() => { setConfirmLeave(false); leave(); }}>Confirmar e sair</Button></div></div></div>}
+  </div>;
 }
-
-export default JoinList;

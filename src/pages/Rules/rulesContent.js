@@ -4,11 +4,11 @@ export const RULE_SECTIONS = [
     title: "Inscrições e prioridade",
     items: [
       "1.1. A lista de inscrição será aberta toda quinta-feira às 19h.",
-      "1.2. Na quinta e na sexta-feira, a inscrição é reservada aos membros do grupo.",
-      "1.3. A partir de sábado, convidados poderão ocupar vagas na lista principal, conforme a disponibilidade e as demais regras deste regulamento.",
+      "1.2. Membros têm prioridade sobre convidados na lista de espera, independentemente do dia e do horário da inscrição.",
+      "1.3. Convidados podem ser solicitados desde a abertura, mas precisam ser aprovados por um administrador para cada partida. Mesmo aprovados, só podem entrar na lista principal ou de espera a partir de domingo às 6h (horário de Brasília), conforme as vagas disponíveis.",
       "1.4. A lista principal comporta até 21 jogadores. Após esse limite, novas inscrições entram na lista de espera.",
-      "1.5. A lista de espera segue a ordem de inscrição entre membros e convidados. Um convidado inscrito antes de um membro permanece à frente dele. A exceção é o membro penalizado: se houver outro membro não penalizado na espera, o penalizado passa para o fim da fila, independentemente da ordem de inscrição. Entre membros penalizados, permanece a ordem em que se inscreveram. Se não houver membro não penalizado na espera, o penalizado segue a ordem de inscrição junto aos convidados.",
-      "1.6. Cada membro pode inscrever seu próprio nome e o de, no máximo, mais um membro. Não há limite numérico de convidados externos que um membro pode inscrever, observadas as demais regras de participação e a decisão dos administradores.",
+      "1.5. A ordem de prioridade na espera é: membros não penalizados, membros penalizados elegíveis e convidados aprovados já liberados. Dentro de cada grupo vale a ordem de entrada na espera. A prioridade dos membros vale também após domingo às 6h. Vagas já confirmadas não são retiradas automaticamente para acomodar novas inscrições.",
+      "1.6. Cada jogador deve realizar sua própria inscrição. É proibido inscrever outro membro. Um membro pode solicitar convidados externos, cuja participação depende de aprovação administrativa por partida.",
     ],
   },
   {
@@ -28,7 +28,7 @@ export const RULE_SECTIONS = [
     items: [
       "3.1. As advertências são acumulativas. A primeira ocorrência gera uma advertência.",
       "3.2. Ao receber a segunda advertência, o membro perde a prioridade na lista de espera na semana seguinte.",
-      "3.3. Durante essa penalização, se houver outro membro não penalizado na lista de espera, o membro penalizado vai para o fim da fila, independentemente da ordem de inscrição. Se não houver membro não penalizado na espera, ele segue a ordem de inscrição junto aos convidados.",
+      "3.3. Durante essa penalização, o membro fica atrás dos demais membros não penalizados na espera. A prioridade dos membros sobre convidados é mantida. Membros penalizados só podem ser promovidos a partir de sábado à meia-noite, respeitando as demais regras.",
       "3.4. Ao receber a terceira advertência, o membro fica suspenso da lista na semana seguinte. A contagem de advertências volta a zero após o cumprimento da suspensão.",
       "3.5. Emergências e imprevistos serão avaliados pelos administradores. Em caso de falta sem aviso, a gravidade da ocorrência poderá justificar suspensão já na primeira vez.",
       "3.6. Lesão, viagem, trabalho, questões familiares e outros motivos comunicados previamente não serão considerados abandono do grupo. A justificativa para uma desistência fora do prazo ou para uma ausência será avaliada pelos administradores.",
@@ -38,7 +38,7 @@ export const RULE_SECTIONS = [
     id: "convidados",
     title: "Convidados e responsabilidade do membro",
     items: [
-      "4.1. A participação de convidados depende da autorização dos administradores, das vagas disponíveis e do equilíbrio dos times.",
+      "4.1. A aprovação de um convidado deve ser feita por um administrador no aplicativo e vale apenas para a partida selecionada. Aprovação não garante vaga: o convidado aguarda domingo às 6h e a prioridade dos membros. Sem aprovação, permanece aguardando e não pode jogar.",
       "4.2. O membro que inscreveu um convidado é responsável por sua presença, seu comportamento e sua movimentação nas listas, inclusive enquanto o convidado estiver na lista de espera.",
       "4.3. O convidado não recebe a penalização diretamente. Se sua desistência, ausência ou conduta estiver sujeita a advertência ou suspensão, o membro que o convidou responderá por ela.",
       "4.4. Permanecer na lista de espera após o prazo não constitui, por si só, uma falta. Se o convidado for promovido à lista principal e não comparecer, aplica-se ao membro responsável a regra de ausência prevista no item 2.5.",

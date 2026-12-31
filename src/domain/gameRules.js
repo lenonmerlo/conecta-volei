@@ -65,23 +65,13 @@ export function isListOpen(gameOrDay, now = new Date()) {
   return false;
 }
 
-export function isMemberPriorityWindow(date) {
-  const day = date.getDay();
-  const hour = date.getHours();
-  const minute = date.getMinutes();
-
-  if (day === 4 && hour >= 19) return true;
-  if (day === 5) {
-    if (hour < 23) return true;
-    if (hour === 23 && minute < 59) return true;
-  }
-
-  return false;
+export function isMemberPriorityWindow() {
+  return true;
 }
 
-export function isGuestAllowedInMainList(date) {
-  const day = date.getDay();
-  return day === 6 || day === 0;
+export function isGuestAllowedInMainList(date, approved = false) {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", weekday: "short", hour: "2-digit", hourCycle: "h23" }).formatToParts(date);
+  return approved && parts.find((part) => part.type === "weekday")?.value === "Sun" && Number(parts.find((part) => part.type === "hour")?.value) >= 6;
 }
 
 // Votacao do melhor do jogo: abre domingo as 12h e fecha domingo as 18h
@@ -101,14 +91,12 @@ export function isVotingOpen(game, now = new Date()) {
 }
 
 export function getSundayPriority(player, date) {
-  if (player.status === PLAYER_STATUS.PENALIZED) return 4;
-
   if (player.type === PLAYER_TYPE.MEMBER) {
-    return isMemberPriorityWindow(date) ? 1 : 2;
+    return player.status === PLAYER_STATUS.PENALIZED ? 2 : 1;
   }
 
   if (player.type === PLAYER_TYPE.GUEST) {
-    return isGuestAllowedInMainList(date) ? 2 : 3;
+    return isGuestAllowedInMainList(date, player.guest_approval_status === "approved") ? 3 : 4;
   }
 
   return 3;

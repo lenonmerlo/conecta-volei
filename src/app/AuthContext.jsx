@@ -33,6 +33,7 @@ function normalizePlayer(player) {
       player.rules_accepted_version ?? player.rulesAcceptedVersion ?? null,
     avatarUrl: player.avatar_url ?? player.avatarUrl ?? null,
     skillLevel: player.skill_level ?? player.skillLevel ?? null,
+    favoritePosition: player.favorite_position ?? player.favoritePosition ?? null,
     createdAt: player.created_at ?? player.createdAt ?? null,
   };
 }
@@ -138,7 +139,7 @@ export function AuthProvider({ children }) {
       };
     }
 
-    // Quem ainda não aceitou esta versão entra apenas na página de regras.
+    // A sessão permite exibir na home as alterações ainda não aceitas.
     const normalizedMember = normalizePlayer(member);
     localStorage.setItem(SESSION_KEY, JSON.stringify(normalizedMember));
     setUser(normalizedMember);

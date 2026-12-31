@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../../app/AuthContext";
+import { Link } from "react-router-dom";
 import GameCard from "../../components/GameCard/GameCard";
+import RegistrationSituation from "../../components/RegistrationSituation/RegistrationSituation";
 import { supabase } from "../../lib/supabase";
 import {
   getActiveAnnouncements,
@@ -66,6 +68,7 @@ function normalizeGame(game) {
     location: game.location,
     status: game.status || "active",
     notes: game.notes || null,
+    force_open: game.force_open === true,
     mapUrl: resolveMapUrl(game),
   };
 }
@@ -80,7 +83,7 @@ function getTodayDateString() {
 
 function getGameDateTime(game) {
   if (!game?.date || !game?.time) return null;
-  const dateTime = new Date(`${game.date}T${game.time}:00`);
+  const dateTime = new Date(`${String(game.date).slice(0, 10)}T${String(game.time).slice(0, 5)}:00`);
   return Number.isNaN(dateTime.getTime()) ? null : dateTime;
 }
 
@@ -136,6 +139,7 @@ function Home() {
   const [loadError, setLoadError] = useState("");
   const [streak, setStreak] = useState(0);
   const [now, setNow] = useState(() => Date.now());
+  const [registrationRefresh, setRegistrationRefresh] = useState(0);
   const realtimeDebounceRef = useRef(null);
   const gamesDataRef = useRef([]);
 
@@ -144,19 +148,14 @@ const fetchGames = useCallback(async () => {
   setLoadError("");
 
   try {
-    const [data, activeAnnouncements, playerStats] = await Promise.all([
-      getGames({ throwOnError: true }),
-      getActiveAnnouncements(),
-      user?.id ? getPlayerStats(user.id) : Promise.resolve(null),
-    ]);
-
-    gamesDataRef.current = data || [];
-
-    const registrationCounts = await getRegistrationCountsByGame(data);
-
+    const data = await getGames({ throwOnError: true });
     const normalizedGames = (data || [])
       .map(normalizeGame)
       .filter(isGameVisible);
+
+    gamesDataRef.current = normalizedGames;
+    const registrationCounts = normalizedGames.length
+      ? await getRegistrationCountsByGame(normalizedGames) : {};
 
     const gamesWithCounts = normalizedGames.map((game) => ({
       ...game,
@@ -164,8 +163,6 @@ const fetchGames = useCallback(async () => {
     }));
 
     setGames(gamesWithCounts);
-    setAnnouncements(activeAnnouncements || []);
-    setStreak(playerStats?.currentStreak || 0);
   } catch (error) {
     console.error("[Home] Falha ao carregar dados:", error);
     setLoadError(
@@ -174,7 +171,26 @@ const fetchGames = useCallback(async () => {
   } finally {
     setLoading(false);
   }
-}, [user]);
+}, []);
+
+  useEffect(() => {
+    let active = true;
+    // Secondary information must not delay the games or registration buttons.
+    getActiveAnnouncements().then((data) => {
+      if (active) setAnnouncements(data || []);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (user?.id) {
+      getPlayerStats(user.id, { mode: "streak" }).then((data) => {
+        if (active) setStreak(data?.currentStreak || 0);
+      }).catch(() => {});
+    }
+    return () => { active = false; };
+  }, [user?.id]);
 
   const refreshRegistrationCounts = useCallback(async () => {
     const currentGames = gamesDataRef.current;
@@ -182,6 +198,7 @@ const fetchGames = useCallback(async () => {
     if (currentGames.length === 0) return;
 
     const registrationCounts = await getRegistrationCountsByGame(currentGames);
+    setRegistrationRefresh((current) => current + 1);
 
     setGames((previousGames) =>
       previousGames.map((game) => ({
@@ -278,6 +295,10 @@ const fetchGames = useCallback(async () => {
         </p>
       </div>
 
+      {!loading && !loadError && nextGame && user?.id && (
+        <RegistrationSituation game={nextGame.game} playerId={user.id} now={now} refreshKey={registrationRefresh} />
+      )}
+
       {!loading && (streak > 0 || countdownLabel) && (
         <div className="home__highlights">
           {streak > 0 && (
@@ -347,6 +368,7 @@ const fetchGames = useCallback(async () => {
           </ul>
         </div>
       )}
+      <Link className="demo-entry" to="/demo">Experimentar com dados fictícios</Link>
     </div>
   );
 }

@@ -171,7 +171,16 @@
 .athletes__name-wrap {
   flex: 1;
   min-width: 0;
-  display: block;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+}
+
+.athletes__position {
+  color: var(--cv-primary-soft);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
 }
 
 .athletes__meta {

@@ -5,18 +5,7 @@ import Button from "../../components/Button/Button";
 import "./Rules.css";
 import { RULE_SECTIONS } from "./rulesContent";
 
-const READING_WORDS_PER_MINUTE = 200;
-const MINIMUM_READING_SECONDS = 360;
-
-const ruleWordCount = RULE_SECTIONS.flatMap((section) => section.items)
-  .join(" ")
-  .trim()
-  .split(/\s+/).length;
-
-const requiredReadingSeconds = Math.max(
-  MINIMUM_READING_SECONDS,
-  Math.ceil((ruleWordCount / READING_WORDS_PER_MINUTE) * 60),
-);
+const requiredReadingSeconds = 120;
 function formatTime(totalSeconds) {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
@@ -109,14 +98,14 @@ function Rules() {
 
       <div className="rules__sections">
         {RULE_SECTIONS.map((section, index) => (
-          <section
+          <details
             key={section.id}
             className="rules__section"
             aria-labelledby={`rules-${section.id}`}
           >
-            <h3 id={`rules-${section.id}`} className="rules__section-title">
+            <summary id={`rules-${section.id}`} className="rules__section-title">
               {index + 1}. {section.title}
-            </h3>
+            </summary>
 
             <ul className="rules__list">
               {section.items.map((item) => {
@@ -139,7 +128,7 @@ function Rules() {
                 );
               })}
             </ul>
-          </section>
+          </details>
         ))}
       </div>
 

@@ -50,6 +50,28 @@
   line-height: 1;
 }
 
+.athlete-profile__headline {
+  min-width: 0;
+}
+
+.athlete-profile__name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.athlete-profile__position {
+  color: var(--cv-primary-soft);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.athlete-profile__avatar {
+  flex-shrink: 0;
+}
+
 .athlete-profile__headline p {
   color: var(--cv-muted);
   font-size: 0.85rem;

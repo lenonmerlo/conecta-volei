@@ -1,108 +1,35 @@
 import { describe, expect, it } from "vitest";
+import {
+  canReleaseGuest,
+  getWaitlistPriority,
+  resolveJoinSlot,
+} from "../services/supabase/registrationRules";
 
-function migrateGuestsToWaitlistMock(registrations, migratedAt) {
-  let guestIndex = 0;
+const game = { day: "sunday", date: "2027-01-03" };
 
-  return registrations.map((registration) => {
-    if (registration.slot !== "guests") return registration;
-
-    const slotEnteredAt = new Date(
-      migratedAt.getTime() + guestIndex,
-    ).toISOString();
-    guestIndex += 1;
-
-    return {
-      ...registration,
-      slot: "waitlist",
-      slot_entered_at: slotEnteredAt,
-    };
+describe("liberação de convidados", () => {
+  it.each([
+    ["2027-01-03T08:59:59Z", "approved", false],
+    ["2027-01-03T09:00:00Z", "approved", true],
+    ["2027-01-03T09:00:00Z", "pending", false],
+    ["2027-01-03T09:00:00Z", "rejected", false],
+  ])("em %s, aprovação %s permite entrada: %s", (at, status, allowed) => {
+    expect(canReleaseGuest(game, { guest_approval_status: status }, new Date(at)))
+      .toBe(allowed);
   });
-}
 
-function sortByCurrentSlotOrder(registrations) {
-  return [...registrations].sort((a, b) => {
-    const aOrder = a.slot_entered_at || a.registered_at;
-    const bOrder = b.slot_entered_at || b.registered_at;
-    const dateCompare = String(aOrder).localeCompare(String(bOrder));
-
-    if (dateCompare !== 0) return dateCompare;
-    return String(a.id).localeCompare(String(b.id));
+  it("mantém a solicitação pendente fora da lista mesmo após as 6h", () => {
+    expect(resolveJoinSlot({ game, isGuest: true, hasMainSpot: true,
+      now: new Date("2027-01-03T10:00:00Z") })).toBe("guests");
   });
-}
 
-describe("migrateGuestsToWaitlistMock", () => {
-  it("ordena membros antigos, convidados migrados e membro de sabado", () => {
-    const thursday = new Date("2026-05-21T22:00:00.000Z");
-    const saturdayMigration = new Date("2026-05-23T03:00:00.000Z");
-
-    const existingMembers = [
-      {
-        id: "m1",
-        type: "member",
-        slot: "waitlist",
-        registered_at: new Date(thursday.getTime() + 10_000).toISOString(),
-        slot_entered_at: new Date(thursday.getTime() + 10_000).toISOString(),
-      },
-      {
-        id: "m2",
-        type: "member",
-        slot: "waitlist",
-        registered_at: new Date(thursday.getTime() + 20_000).toISOString(),
-        slot_entered_at: new Date(thursday.getTime() + 20_000).toISOString(),
-      },
+  it("prioriza até membros inscritos depois de convidados já aprovados", () => {
+    const rows = [
+      { id: "guest", slot: "waitlist", guest_approval_status: "approved", registered_at: "2027-01-01T12:00:00Z" },
+      { id: "penalized", player_id: "p2", slot: "waitlist", player: { type: "member", status: "penalized" } },
+      { id: "member", player_id: "p1", slot: "waitlist", registered_at: "2027-01-03T10:00:00Z", player: { type: "member", status: "active" } },
     ];
-
-    const guests = [
-      {
-        id: "g1",
-        type: "guest",
-        slot: "guests",
-        registered_at: new Date(thursday.getTime() + 1_000).toISOString(),
-      },
-      {
-        id: "g2",
-        type: "guest",
-        slot: "guests",
-        registered_at: new Date(thursday.getTime() + 2_000).toISOString(),
-      },
-    ];
-
-    const migrated = migrateGuestsToWaitlistMock(
-      [...existingMembers, ...guests],
-      saturdayMigration,
-    );
-
-    const saturdayMember = {
-      id: "m3",
-      type: "member",
-      slot: "waitlist",
-      registered_at: new Date(
-        saturdayMigration.getTime() + 60_000,
-      ).toISOString(),
-      slot_entered_at: new Date(
-        saturdayMigration.getTime() + 60_000,
-      ).toISOString(),
-    };
-
-    const finalOrder = sortByCurrentSlotOrder([
-      ...migrated.filter((registration) => registration.slot === "waitlist"),
-      saturdayMember,
-    ]);
-
-    expect(finalOrder.map((registration) => registration.id)).toEqual([
-      "m1",
-      "m2",
-      "g1",
-      "g2",
-      "m3",
-    ]);
-    expect(
-      finalOrder.find((registration) => registration.id === "g1")
-        ?.registered_at,
-    ).toBe(guests[0].registered_at);
-    expect(
-      finalOrder.find((registration) => registration.id === "g2")
-        ?.registered_at,
-    ).toBe(guests[1].registered_at);
+    expect(rows.sort((a, b) => getWaitlistPriority(a) - getWaitlistPriority(b))
+      .map((row) => row.id)).toEqual(["member", "penalized", "guest"]);
   });
 });

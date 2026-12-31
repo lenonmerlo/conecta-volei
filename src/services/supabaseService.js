@@ -21,11 +21,13 @@ export {
   updatePlayerLevel,
   updatePlayerPosition,
   updatePlayerProfile,
+  updatePlayerFavoritePosition,
   updatePlayerSpecialBadges,
   updatePlayerStatus,
 } from "./supabase/players.js";
 
 export { registerGuest, updateGuestLevel } from "./supabase/guests.js";
+export { decideGuestRegistration } from "./supabase/guestApprovals.js";
 
 export {
   cancelGame,

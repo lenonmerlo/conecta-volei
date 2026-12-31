@@ -41,10 +41,10 @@ export const SKILL_LEVELS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
 export const PLAYER_POSITIONS = ["all-around", "attacker", "setter", "libero"];
 
 export const PLAYER_POSITION_LABELS = {
-  "all-around": "Ala (versatil)",
+  "all-around": "Qualquer posição",
   attacker: "Atacante",
   setter: "Levantador",
-  libero: "Libero",
+  libero: "Líbero",
 };
 
 export const SPECIAL_BADGE_FIELDS = [

@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
-import { BADGES, BadgeIcon, getEarnedBadges } from "../../domain/badges";
+import { useEffect, useState } from "react";
 import { getPlayerStats } from "../../services/supabaseService.js";
 import "./PlayerStats.css";
 
@@ -22,7 +21,7 @@ function PlayerStats({ playerId, compact = false }) {
 
     async function loadStats() {
       setLoading(true);
-      const data = await getPlayerStats(playerId);
+      const data = await getPlayerStats(playerId, { mode: "summary" });
       if (!active) return;
       setStats(data || EMPTY_STATS);
       setLoading(false);
@@ -34,11 +33,6 @@ function PlayerStats({ playerId, compact = false }) {
       active = false;
     };
   }, [playerId]);
-
-  const earnedIds = useMemo(
-    () => new Set(getEarnedBadges(stats).map((badge) => badge.id)),
-    [stats],
-  );
 
   if (loading) {
     return <p className="player-stats__loading">Carregando estatisticas...</p>;
@@ -63,27 +57,6 @@ function PlayerStats({ playerId, compact = false }) {
         </div>
       </div>
 
-      <div className="player-stats__badges">
-        {BADGES.map((badge) => {
-          const earned = earnedIds.has(badge.id);
-          const title = `${badge.label} - ${badge.description}`;
-
-          return (
-            <div
-              key={badge.id}
-              className={`player-stats__badge ${earned ? "player-stats__badge--earned" : "player-stats__badge--locked"}`}
-              title={title}
-            >
-              <BadgeIcon
-                id={badge.id}
-                size={compact ? 30 : 40}
-                dimmed={!earned}
-              />
-              <span className="player-stats__badge-name">{badge.label}</span>
-            </div>
-          );
-        })}
-      </div>
     </section>
   );
 }

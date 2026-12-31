@@ -1,1 +1,1 @@
-export const CURRENT_RULES_VERSION = "2026-09-20";
+export const CURRENT_RULES_VERSION = "2026-12-31";

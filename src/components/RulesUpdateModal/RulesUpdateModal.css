@@ -1,0 +1,37 @@
+#root .rules-update {
+  width: min(640px, calc(100% - 24px));
+  max-width: 640px;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid #b8d1c3;
+  border-radius: 20px;
+  background: #f7faf5;
+  color: #163b2b;
+  box-shadow: 0 24px 80px #05251955;
+  overflow: auto;
+}
+.rules-update::backdrop { background: #082b23b8; }
+#root .rules-update__form { display: flex; flex-direction: column; gap: 16px; padding: 24px; }
+#root .rules-update header h2 { margin: 0 0 8px; color: #10492f; }
+#root .rules-update header p { margin: 0; color: #456052; }
+#root .rules-update__content {
+  max-height: 45dvh;
+  min-height: 80px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #cbdcd0;
+  border-radius: 12px;
+  padding: 16px;
+  background: #fff;
+}
+#root .rules-update__content h3 { margin: 0 0 8px; color: #185438; }
+#root .rules-update__content p { line-height: 1.6; margin: 0 0 14px; overflow-wrap: anywhere; }
+#root .rules-update__agreement { display: flex; align-items: flex-start; gap: 10px; font-weight: 600; line-height: 1.5; cursor: pointer; }
+#root .rules-update__agreement input { width: 20px; height: 20px; flex: 0 0 20px; margin: 2px 0 0; accent-color: #117447; }
+#root .rules-update__error { margin: 0; color: #a32424; }
+#root .rules-update__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 480px) {
+  #root .rules-update__form { padding: 16px; gap: 12px; }
+  #root .rules-update__actions > button { width: 100%; }
+}

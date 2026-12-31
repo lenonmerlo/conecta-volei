@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { drawTeams, scoreDraw, swapPlayers } from "../domain/teamDraw";
+import { getPlayingPosition } from "../domain/playerPosition";
 
 function makePlayer(index, overrides = {}) {
   return {
@@ -15,6 +16,26 @@ function makePlayer(index, overrides = {}) {
 }
 
 describe("teamDraw", () => {
+  it("prioriza a preferencia inclusive qualquer posicao e ignora a flag antiga", () => {
+    expect(getPlayingPosition({ position: "setter", favorite_position: "all-around", is_setter: true })).toBe("all-around");
+    expect(getPlayingPosition({ position: "attacker", favorite_position: "libero" })).toBe("libero");
+    expect(getPlayingPosition({ position: "setter", favorite_position: null })).toBe("setter");
+    expect(getPlayingPosition({ position: "attacker", is_setter: true })).toBe("attacker");
+  });
+
+  it("distribui os levantadores escolhidos no perfil entre os times", () => {
+    const players = Array.from({ length: 21 }, (_, index) => makePlayer(index, {
+      position: "attacker",
+      favorite_position: index < 3 ? "setter" : "all-around",
+      is_setter: index >= 3,
+    }));
+    const teams = drawTeams(players);
+    expect(teams.map((team) => team.players.filter((p) => p.position === "setter").length)).toEqual([1, 1, 1]);
+    expect(teams.flatMap((team) => team.players).filter((p) => p.is_setter)).toHaveLength(3);
+    expect(new Set(teams.flatMap((team) => team.players).map((p) => p.id)).size).toBe(21);
+    expect(players[3].is_setter).toBe(true);
+  });
+
   it("drawTeams com menos de 12 jogadores retorna erro", () => {
     const players = Array.from({ length: 11 }, (_, index) =>
       makePlayer(index + 1),

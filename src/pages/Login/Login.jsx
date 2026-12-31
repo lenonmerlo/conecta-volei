@@ -1,7 +1,7 @@
 // Tela de entrada — login e cadastro antes de acessar o app
 
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../app/AuthContext";
 import escudoConecta from "../../assets/conecta-logo.webp";
 import Button from "../../components/Button/Button";
@@ -214,6 +214,7 @@ function Login() {
 
           {mode === "login" ? <LoginForm /> : <RegisterForm />}
         </div>
+        <Link className="demo-entry" to="/demo">Conhecer o app com dados fictícios</Link>
       </div>
     </div>
   );

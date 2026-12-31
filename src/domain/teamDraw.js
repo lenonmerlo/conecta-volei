@@ -1,4 +1,5 @@
 // Algoritmo de sorteio equilibrado de times
+import { getPlayingPosition } from "./playerPosition";
 
 function shuffleArray(array) {
   const arr = [...array];
@@ -34,7 +35,7 @@ function isCaptain(player) {
 }
 
 function isSetter(player) {
-  return Boolean(player?.is_setter) || player?.position === "setter";
+  return getPlayingPosition(player) === "setter";
 }
 
 function getTeamPlan(totalPlayers) {
@@ -67,11 +68,15 @@ function getTeamPlan(totalPlayers) {
 }
 
 export function drawTeams(players, attempts = 50) {
+  const resolvedPlayers = players.map((player) => {
+    const position = getPlayingPosition(player);
+    return { ...player, position, is_setter: position === "setter" };
+  });
   let bestResult = null;
   let bestScore = Infinity;
 
   for (let attempt = 0; attempt < attempts; attempt += 1) {
-    const result = drawTeamsOnce(players);
+    const result = drawTeamsOnce(resolvedPlayers);
     const score = scoreDraw(result);
 
     if (score < bestScore) {

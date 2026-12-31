@@ -8,7 +8,6 @@ import {
   PLAYER_POSITIONS,
   PLAYER_POSITION_LABELS,
   PLAYER_TYPE,
-  SPECIAL_BADGE_FIELDS,
 } from "../../../domain/constants";
 import {
   addWarning,
@@ -70,19 +69,11 @@ function AdminPlayers({ players, loadingPlayers, onRefreshPlayers }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [positionFilter, setPositionFilter] = useState("all");
-  const [badgeFilters, setBadgeFilters] = useState({});
   const [onlyWithWarnings, setOnlyWithWarnings] = useState(false);
   const userCanUnblock = isSuperAdmin(user);
 
-  function toggleBadgeFilter(key) {
-    setBadgeFilters((prev) => ({ ...prev, [key]: !prev[key] }));
-  }
-
   const filteredPlayers = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
-    const activeBadgeKeys = SPECIAL_BADGE_FIELDS.filter(
-      (badge) => badgeFilters[badge.key],
-    );
 
     return players
       .filter((player) => {
@@ -113,13 +104,6 @@ function AdminPlayers({ players, loadingPlayers, onRefreshPlayers }) {
           return false;
         }
 
-        if (
-          activeBadgeKeys.length > 0 &&
-          !activeBadgeKeys.some((badge) => Boolean(player[badge.field]))
-        ) {
-          return false;
-        }
-
         return true;
       })
       .sort((a, b) => {
@@ -135,7 +119,6 @@ function AdminPlayers({ players, loadingPlayers, onRefreshPlayers }) {
     searchTerm,
     positionFilter,
     statusFilter,
-    badgeFilters,
     onlyWithWarnings,
   ]);
 
@@ -298,21 +281,6 @@ function AdminPlayers({ players, loadingPlayers, onRefreshPlayers }) {
           Exportar advertências
         </Button>
 
-        {SPECIAL_BADGE_FIELDS.map((badge) => (
-          <label
-            key={badge.key}
-            className={`admin-tab__check-label${
-              badgeFilters[badge.key] ? " admin-tab__check-label--active" : ""
-            }`}
-          >
-            <input
-              type="checkbox"
-              checked={Boolean(badgeFilters[badge.key])}
-              onChange={() => toggleBadgeFilter(badge.key)}
-            />
-            {badge.label}
-          </label>
-        ))}
       </div>
 
       {filteredPlayers.length === 0 && (

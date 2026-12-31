@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { getPlayingPosition, getPlayingPositionLabel } from "../../domain/playerPosition";
 import "./Teams.css";
 
 function formatName(player) {
@@ -11,7 +12,7 @@ function formatName(player) {
 function getBadgesText(player) {
   let suffix = "";
   if (player.is_captain) suffix += " (C)";
-  if (player.is_setter) suffix += " (L)";
+  if (getPlayingPosition(player) === "setter") suffix += " (L)";
   return suffix;
 }
 
@@ -21,7 +22,7 @@ function buildWhatsappText(teams) {
   teams.forEach((team) => {
     lines.push(`*${team.name}*`);
     (team.players || []).forEach((player, index) => {
-      lines.push(`${index + 1}. ${formatName(player)}${getBadgesText(player)}`);
+      lines.push(`${index + 1}. ${formatName(player)}${getBadgesText(player)} — ${getPlayingPositionLabel(player)}`);
     });
     lines.push("");
   });
@@ -107,14 +108,14 @@ function Teams() {
                     key={p.id}
                     className="teams__player teams__player--female"
                   >
-                    <span className="teams__player-name">{formatName(p)}</span>
+                    <span className="teams__player-name">{formatName(p)}<span className="team-player-position">{getPlayingPositionLabel(p)}</span></span>
                     <div className="teams__player-meta">
                       {p.is_captain && (
                         <span className="teams__badge teams__badge--captain">
                           C
                         </span>
                       )}
-                      {p.is_setter && (
+                      {getPlayingPosition(p) === "setter" && (
                         <span className="teams__badge teams__badge--setter">
                           L
                         </span>
@@ -125,14 +126,14 @@ function Teams() {
                 ))}
                 {males.map((p) => (
                   <li key={p.id} className="teams__player">
-                    <span className="teams__player-name">{formatName(p)}</span>
+                    <span className="teams__player-name">{formatName(p)}<span className="team-player-position">{getPlayingPositionLabel(p)}</span></span>
                     <div className="teams__player-meta">
                       {p.is_captain && (
                         <span className="teams__badge teams__badge--captain">
                           C
                         </span>
                       )}
-                      {p.is_setter && (
+                      {getPlayingPosition(p) === "setter" && (
                         <span className="teams__badge teams__badge--setter">
                           L
                         </span>
