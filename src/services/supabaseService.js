@@ -27,6 +27,7 @@ export {
 } from "./supabase/players.js";
 
 export { registerGuest, updateGuestLevel } from "./supabase/guests.js";
+export { decideGuestRegistration } from "./supabase/guestApprovals.js";
 
 export {
   cancelGame,

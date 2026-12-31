@@ -139,7 +139,7 @@ export function AuthProvider({ children }) {
       };
     }
 
-    // Quem ainda não aceitou esta versão entra apenas na página de regras.
+    // A sessão permite exibir na home as alterações ainda não aceitas.
     const normalizedMember = normalizePlayer(member);
     localStorage.setItem(SESSION_KEY, JSON.stringify(normalizedMember));
     setUser(normalizedMember);

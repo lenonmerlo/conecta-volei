@@ -3,6 +3,7 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import escudoConecta from "../assets/conecta-logo.webp";
 import BottomNav from "../components/BottomNav/BottomNav";
+import RulesUpdateModal from "../components/RulesUpdateModal/RulesUpdateModal";
 import { isAdmin } from "../domain/admins";
 import "./App.css";
 import { AuthProvider, useAuth } from "./AuthContext";
@@ -90,7 +91,11 @@ function AppShell() {
     );
   }
 
-  if (needsRulesAcceptance) {
+  if (needsRulesAcceptance && user.acceptedRules && pathname !== "/") {
+    return <Navigate to="/" replace />;
+  }
+
+  if (needsRulesAcceptance && !user.acceptedRules) {
     return (
       <div className="app">
         <main className="app__main">
@@ -154,6 +159,7 @@ function AppShell() {
       </main>
 
       <BottomNav />
+      {needsRulesAcceptance && <RulesUpdateModal key={user.id} />}
     </div>
   );
 }

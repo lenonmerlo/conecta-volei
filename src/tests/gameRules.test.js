@@ -36,14 +36,14 @@ describe("gameRules", () => {
       expect(isMemberPriorityWindow(thursday19h)).toBe(true);
     });
 
-    it("retorna false fora da janela (quinta 18h)", () => {
+    it("membro mantém prioridade na quinta antes da abertura", () => {
       const thursday18h = {
         getDay: () => 4,
         getHours: () => 18,
         getMinutes: () => 0,
       };
 
-      expect(isMemberPriorityWindow(thursday18h)).toBe(false);
+      expect(isMemberPriorityWindow(thursday18h)).toBe(true);
     });
 
     it("retorna true na sexta durante a janela", () => {
@@ -56,21 +56,21 @@ describe("gameRules", () => {
       expect(isMemberPriorityWindow(friday22h)).toBe(true);
     });
 
-    it("retorna false fora da janela (sabado)", () => {
+    it("membro mantém prioridade no sábado", () => {
       const saturday = {
         getDay: () => 6,
         getHours: () => 0,
         getMinutes: () => 0,
       };
 
-      expect(isMemberPriorityWindow(saturday)).toBe(false);
+      expect(isMemberPriorityWindow(saturday)).toBe(true);
     });
   });
 
   describe("isGuestAllowedInMainList", () => {
-    it("retorna true no sabado", () => {
+    it("convidado não entra no sábado mesmo aprovado", () => {
       const saturday = new Date(2026, 4, 30, 10, 0, 0);
-      expect(isGuestAllowedInMainList(saturday)).toBe(true);
+      expect(isGuestAllowedInMainList(saturday, true)).toBe(false);
     });
 
     it("retorna false na quinta", () => {

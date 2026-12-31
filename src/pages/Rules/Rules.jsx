@@ -5,18 +5,7 @@ import Button from "../../components/Button/Button";
 import "./Rules.css";
 import { RULE_SECTIONS } from "./rulesContent";
 
-const READING_WORDS_PER_MINUTE = 200;
-const MINIMUM_READING_SECONDS = 360;
-
-const ruleWordCount = RULE_SECTIONS.flatMap((section) => section.items)
-  .join(" ")
-  .trim()
-  .split(/\s+/).length;
-
-const requiredReadingSeconds = Math.max(
-  MINIMUM_READING_SECONDS,
-  Math.ceil((ruleWordCount / READING_WORDS_PER_MINUTE) * 60),
-);
+const requiredReadingSeconds = 120;
 function formatTime(totalSeconds) {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;

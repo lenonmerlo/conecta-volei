@@ -386,7 +386,7 @@ export async function updatePlayerProfile(playerId, { nickname, whatsapp }) {
   return { success: true, player: data };
 }
 
-export async function getPlayerStats(playerId) {
+export async function getPlayerStats(playerId, { mode = "full" } = {}) {
   const [
     { data: presences, error: presencesError },
     { data: mainRegistrations, error: mainRegistrationsError },
@@ -401,28 +401,29 @@ export async function getPlayerStats(playerId) {
     supabase
       .from("game_registrations")
       .select(
-        "game_id, registered_at, left_at, game:games!game_registrations_game_id_fkey(id, day, date)",
+        mode === "summary" ? "game_id, registered_at, left_at" :
+          "game_id, registered_at, left_at, game:games!game_registrations_game_id_fkey(id, day, date)",
       )
       .eq("player_id", playerId)
       .eq("slot", "main"),
-    supabase
+    mode !== "streak" ? supabase
       .from("game_registrations")
       .select("id")
       .eq("invited_by", playerId)
-      .is("player_id", null),
-    supabase
+      .is("player_id", null) : Promise.resolve({ data: [] }),
+    mode === "full" ? supabase
       .from("players")
       .select(
         "is_captain, is_setter, badge_monster_block, badge_super_spike, badge_guardian, badge_mvp, badge_maestro, badge_super_ace",
       )
       .eq("id", playerId)
-      .maybeSingle(),
-    supabase
+      .maybeSingle() : Promise.resolve({ data: null }),
+    mode !== "summary" ? supabase
       .from("games")
       .select("id, date, time")
       .eq("day", "sunday")
       .order("date", { ascending: false })
-      .order("time", { ascending: false }),
+      .order("time", { ascending: false }) : Promise.resolve({ data: [] }),
   ]);
 
   if (

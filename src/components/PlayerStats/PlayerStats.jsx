@@ -21,7 +21,7 @@ function PlayerStats({ playerId, compact = false }) {
 
     async function loadStats() {
       setLoading(true);
-      const data = await getPlayerStats(playerId);
+      const data = await getPlayerStats(playerId, { mode: "summary" });
       if (!active) return;
       setStats(data || EMPTY_STATS);
       setLoading(false);

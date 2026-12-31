@@ -14,6 +14,7 @@ import AdminLevels from "./tabs/AdminLevels";
 import AdminPending from "./tabs/AdminPending";
 import AdminPlayers from "./tabs/AdminPlayers";
 import AdminPresence from "./tabs/AdminPresence";
+import AdminGuests from "./tabs/AdminGuests";
 
 function Admin() {
   const { user } = useAuth();
@@ -47,6 +48,7 @@ function Admin() {
     { key: "pending", label: `Pendentes (${pendingCount})` },
     { key: "players", label: "Jogadores" },
     { key: "games", label: "Jogos" },
+    { key: "guests", label: "Convidados" },
     { key: "announcements", label: "Avisos" },
     { key: "presence", label: "Presenças" },
     { key: "audit", label: "Auditoria" },
@@ -107,6 +109,7 @@ function Admin() {
           />
         )}
         {activeTab === "games" && <AdminGames />}
+        {activeTab === "guests" && <AdminGuests />}
         {activeTab === "announcements" && <AdminAnnouncements />}
         {activeTab === "presence" && <AdminPresence />}
         {activeTab === "audit" && <AdminAudit refreshKey={auditRefreshKey} />}

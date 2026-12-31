@@ -124,7 +124,7 @@ function normalizeGame(game) {
   };
 }
 
-function buildListsFromRegistrations(registrations, isSundayGame) {
+function buildListsFromRegistrations(registrations) {
   const list = { main: [], waitlist: [], guests: [] };
 
   registrations.forEach((r) => {
@@ -145,14 +145,12 @@ function buildListsFromRegistrations(registrations, isSundayGame) {
         is_captain: Boolean(r.player?.is_captain ?? r.player?.isCaptain),
         is_setter: Boolean(r.player?.is_setter ?? r.player?.isSetter),
         position: player.position || "all-around",
+        guestApprovalStatus: r.guest_approval_status,
       };
 
       if (slot === "waitlist") {
         list.waitlist.push(normalizedPlayer);
-      } else if (
-        isSundayGame &&
-        (slot === "guests" || player.type === PLAYER_TYPE.GUEST)
-      ) {
+      } else if (slot === "guests") {
         list.guests.push({ ...normalizedPlayer, invitedBy: inviterName });
       } else {
         list.main.push(normalizedPlayer);
@@ -191,9 +189,10 @@ function buildListsFromRegistrations(registrations, isSundayGame) {
           : "all-around",
         skill_level: Number(r.guest?.skill_level ?? 3),
         invitedBy: isPenalizedMemberProxy ? null : inviterName,
+        guestApprovalStatus: r.guest_approval_status,
       };
 
-      if (isSundayGame && slot === "guests") {
+      if (slot === "guests") {
         list.guests.push(normalizedGuest);
       } else if (slot === "waitlist") {
         list.waitlist.push(normalizedGuest);
@@ -233,9 +232,10 @@ function buildListsFromRegistrations(registrations, isSundayGame) {
           : "all-around",
         skill_level: 3,
         invitedBy: isPenalizedMemberProxy ? null : inviterName,
+        guestApprovalStatus: r.guest_approval_status,
       };
 
-      if (isSundayGame && slot === "guests") {
+      if (slot === "guests") {
         list.guests.push(normalizedGuest);
       } else if (slot === "waitlist") {
         list.waitlist.push(normalizedGuest);
@@ -250,7 +250,6 @@ function buildListsFromRegistrations(registrations, isSundayGame) {
 
 function GameDetail() {
   const { id } = useParams();
-  const [reloadVersion, setReloadVersion] = useState(0);
   const [game, setGame] = useState(null);
   const [registrations, setRegistrations] = useState([]);
   const [teams, setTeams] = useState([]);
@@ -281,7 +280,7 @@ function GameDetail() {
     return () => {
       clearTimeout(timeoutId);
     };
-  }, [fetchData, reloadVersion]);
+  }, [fetchData]);
 
   useEffect(() => {
     const channel = supabase
@@ -343,8 +342,7 @@ function GameDetail() {
     );
   }
 
-  const isSundayGame = game.day === "sunday";
-  const supabaseList = buildListsFromRegistrations(registrations, isSundayGame);
+  const supabaseList = buildListsFromRegistrations(registrations);
   const mainPlayers = supabaseList.main;
   const waitlist = supabaseList.waitlist;
   const guests = supabaseList.guests;
@@ -495,7 +493,7 @@ function GameDetail() {
         </ul>
       </div>
 
-      {isSundayGame && (
+      {guests.length > 0 && (
         <div className="game-detail__section">
           <h3 className="game-detail__section-title">
             Convidados ({guests.length})
@@ -514,7 +512,7 @@ function GameDetail() {
                   </span>
                 )}
                 <span className="game-detail__badge game-detail__badge--guest">
-                  Convidado
+                  {p.guestApprovalStatus === "approved" ? "Aprovado · aguarda liberação às 6h" : "Aguardando aprovação"}
                 </span>
               </li>
             ))}
@@ -573,7 +571,8 @@ function GameDetail() {
       <div className="game-detail__action">
         <JoinList
           game={game}
-          onUpdate={() => setReloadVersion((prev) => prev + 1)}
+          registrations={registrations}
+          onUpdate={fetchData}
         />
       </div>
     </div>

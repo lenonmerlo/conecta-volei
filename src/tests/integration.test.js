@@ -369,7 +369,7 @@ describe("integration flows", () => {
     vi.useRealTimers();
   });
 
-  it("cenario 2: convidado no sabado com vaga entra direto na main", async () => {
+  it("cenario 2: convidado no sábado fica pendente mesmo com vaga", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-06-20T10:00:00Z"));
 
@@ -407,12 +407,12 @@ describe("integration flows", () => {
     const inserted = hoisted.db.game_registrations.find(
       (row) => row.guest_id === "g1",
     );
-    expect(inserted?.slot).toBe("main");
+    expect(inserted).toMatchObject({ slot: "guests", guest_approval_status: "pending" });
 
     vi.useRealTimers();
   });
 
-  it("cenario 3: convidado no sabado sem vaga vai para waitlist", async () => {
+  it("cenario 3: convidado no sábado fica pendente com lista cheia", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-06-20T10:00:00Z"));
 
@@ -459,14 +459,14 @@ describe("integration flows", () => {
     const inserted = hoisted.db.game_registrations.find(
       (row) => row.guest_id === "g2",
     );
-    expect(inserted?.slot).toBe("waitlist");
+    expect(inserted).toMatchObject({ slot: "guests", guest_approval_status: "pending" });
 
     vi.useRealTimers();
   });
 
   it("cenario 4: saida promove espera e convidado entra na principal quando abre vaga", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-06-20T12:00:00Z"));
+    vi.setSystemTime(new Date("2026-06-21T09:00:00Z"));
 
     hoisted.db.games.push({
       id: "sunday-2026-06-21",
@@ -513,6 +513,7 @@ describe("integration flows", () => {
         registered_at: "2026-06-19T21:00:00.000Z",
       },
       {
+        guest_approval_status: "approved",
         id: "guest-3",
         game_id: "sunday-2026-06-21",
         guest_id: "g3",
@@ -618,9 +619,9 @@ describe("integration flows", () => {
     vi.useRealTimers();
   });
 
-  it("cenario 7: membro ativo fica antes do convidado e penalizado fica no final", async () => {
+  it("cenario 7: membros ativos e penalizados ficam antes do convidado aprovado", async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-09-26T03:00:00Z"));
+    vi.setSystemTime(new Date("2026-09-27T09:00:00Z"));
 
     const gameId = "sunday-2026-09-27";
     const guestRegisteredAt = "2026-09-24T22:20:00Z";
@@ -681,6 +682,7 @@ describe("integration flows", () => {
         left_at: null,
       },
       {
+        guest_approval_status: "approved",
         id: "guest-registration",
         game_id: gameId,
         guest_id: "guest-1",

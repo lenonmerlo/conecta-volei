@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getRegistrationSituation } from "../../domain/registrationSituation";
-import { getGameRegistrations } from "../../services/supabaseService.js";
+import { getGameContext, getGameRegistrations } from "../../services/supabaseService.js";
 
 export default function RegistrationSituation({ game, playerId, now, refreshKey }) {
   const [state, setState] = useState({ gameId: null, rows: [], error: false });
 
   useEffect(() => {
     let active = true;
-    getGameRegistrations(game.id, { autoMigrate: false, throwOnError: true })
+    getGameContext(game.id)
+      .then((context) => getGameRegistrations(game.id, { context, autoMigrate: false, throwOnError: true }))
       .then((rows) => {
         if (active) setState({ gameId: game.id, rows, error: false });
       })

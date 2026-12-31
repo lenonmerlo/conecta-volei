@@ -16,6 +16,10 @@ import {
   isGuestMigrationWindowOpen,
   isRegistrationInCurrentCycle,
   resolveJoinSlot,
+  isGuestRegistration,
+  canReleaseGuest,
+  getWaitlistPriority,
+  canPromotePenalizedMember,
 } from "./registrationRules.js";
 
 const MAX_MAIN_LIST = 21;
@@ -27,15 +31,9 @@ function getSlotEnteredAt(registration) {
 function isPenalizedMember(registration) {
   return (
     Boolean(registration?.player_id) &&
-    registration?.player?.type === "member" &&
+    registration?.player?.type !== "guest" &&
     registration?.player?.status === "penalized"
   );
-}
-
-function getWaitlistPriority(registration) {
-  if (registration?.slot !== "waitlist") return 0;
-
-  return isPenalizedMember(registration) ? 1 : 0;
 }
 
 function compareByCurrentSlotOrder(a, b) {
@@ -137,7 +135,7 @@ export async function autoMigrateGuests(
 
   const { data: allRegistrations, error } = await getRegistrationRowsByGameIds(
     equivalentGameIds,
-    "id, game_id, slot, registered_at, slot_entered_at, player_id, guest_id, guest_name",
+    "id, game_id, slot, registered_at, slot_entered_at, player_id, guest_id, guest_name, guest_approval_status, player:players!game_registrations_player_id_fkey(type, status)",
     { onlyActive: true },
   );
 
@@ -158,12 +156,10 @@ export async function autoMigrateGuests(
   );
 
   const guestRegistrations = currentCycleRegistrations.filter(
-    (registration) => registration.slot === "guests",
+    (registration) => registration.slot === "guests" && canReleaseGuest(baseGame, registration, now),
   );
 
-  // Convidados inscritos antes de sábado entram na espera a partir de 0h.
-  // Quem se inscrever depois disso conserva a ordem real de inscrição.
-  // O registered_at original permanece preservado como histórico.
+  // Apenas aprovados são liberados, nunca antes de domingo às 6h.
   for (const [index, registration] of guestRegistrations.entries()) {
     const { error: updateError } = await supabase
       .from("game_registrations")
@@ -187,7 +183,7 @@ export async function autoMigrateGuests(
   }
 
   // Depois preenche as vagas na ordem da fila. Mesmo sem convidados
-  // para migrar, isto promove um penalizado elegível após sábado, 0h.
+  // para migrar, as vagas são preenchidas respeitando a prioridade dos membros.
   const promoted = await fillMainListFromWaitlist(canonicalGameId);
 
   return guestRegistrations.length > 0 || promoted;
@@ -201,7 +197,7 @@ export async function getGameRegistrations(
     context?.canonicalGameId || (await resolveGameId(gameId));
   const requestedGame = context?.game || (await getGameById(canonicalGameId));
 
-  if (autoMigrate && requestedGame?.day === "sunday") {
+  if (autoMigrate && requestedGame) {
     await autoMigrateGuests(canonicalGameId, {
       game: requestedGame,
       context,
@@ -351,8 +347,8 @@ async function getJoinListState(game, fallbackGameId) {
     countGameId = (await getCurrentGameIdForDay(day)) || fallbackGameId;
   }
 
-  // A leitura também reconcilia a fila se a janela de sábado já abriu.
-  const registrations = await getGameRegistrations(countGameId);
+  // Não promove convidados antes de registrar o membro que está entrando.
+  const registrations = await getGameRegistrations(countGameId, { autoMigrate: false });
 
   const mainCount = registrations.filter(
     (registration) => registration.slot === "main",
@@ -361,12 +357,13 @@ async function getJoinListState(game, fallbackGameId) {
   return {
     hasMainSpot: mainCount < MAX_MAIN_LIST,
     hasWaitlist: registrations.some(
-      (registration) => registration.slot === "waitlist",
+      (registration) => registration.slot === "waitlist" && !isGuestRegistration(registration),
     ),
   };
 }
 
 const REGISTRATION_BLOCKED_STATUSES = new Set([
+  "pending",
   "inactive",
   "blocked",
   "suspended",
@@ -384,6 +381,7 @@ export async function joinGame(
   invitedBy = null,
   guestId = null,
 ) {
+  if (playerId && invitedBy && invitedBy !== playerId) return false;
   const targetGameId = await resolveGameId(gameId);
   const game = await getGameById(targetGameId);
   let playerType = "guest";
@@ -431,6 +429,7 @@ export async function joinGame(
     guest_id: guestId || null,
     invited_by: invitedBy || null,
     slot: effectiveSlot,
+    ...(isGuest ? { guest_approval_status: "pending" } : {}),
   });
 
   if (error) return false;
@@ -617,11 +616,14 @@ export async function promoteFromWaitlist(gameId) {
   const game = await getGameById(resolvedGameId);
 
   // Para domingo, penalizados só podem subir a partir de sábado, 0h.
-  const canPromotePenalized =
-    game?.day === "sunday" && isGuestMigrationWindowOpen(game);
+  const canPromotePenalized = canPromotePenalizedMember(game);
 
   const eligibleWaitlist = waitlist.filter(
-    (registration) => !isPenalizedMember(registration) || canPromotePenalized,
+    (registration) => {
+      if (isGuestRegistration(registration)) return canReleaseGuest(game, registration);
+      if (cannotRegister(registration.player?.status)) return false;
+      return !isPenalizedMember(registration) || canPromotePenalized;
+    },
   );
 
   if (eligibleWaitlist.length === 0) return false;
@@ -661,44 +663,7 @@ export async function promoteFromWaitlist(gameId) {
 }
 
 export async function migrateGuestsToWaitlist(gameId) {
-  const canonicalGameId = await resolveGameId(gameId);
-
-  const [equivalentGameIds, game] = await Promise.all([
-    resolveEquivalentGameIds(gameId),
-    getGameById(canonicalGameId),
-  ]);
-
-  const { data, error } = await getRegistrationRowsByGameIds(
-    equivalentGameIds,
-    "id, game_id, slot, registered_at, slot_entered_at",
-    { onlyActive: true },
-  );
-
-  if (error) return false;
-
-  const guestRegistrations = (data || []).filter(
-    (registration) => registration.slot === "guests",
-  );
-
-  for (const [index, registration] of guestRegistrations.entries()) {
-    const { error: updateError } = await supabase
-      .from("game_registrations")
-      .update({
-        slot: "waitlist",
-        slot_entered_at: getGuestWaitlistEnteredAt(
-          game,
-          registration,
-          index,
-        ),
-      })
-      .eq("id", registration.id);
-
-    if (updateError) return false;
-  }
-
-  await fillMainListFromWaitlist(canonicalGameId);
-
-  return true;
+  return autoMigrateGuests(gameId);
 }
 
 export async function isPlayerRegistered(gameId, playerId) {
@@ -781,7 +746,7 @@ export async function getGuestsByInviterFromTable(gameId, invitedById) {
       supabase
         .from("game_registrations")
         .select(
-          "id, game_id, guest_id, registered_at, guest:guests!game_registrations_guest_id_fkey(id, name, gender, skill_level, invited_by)",
+          "id, game_id, guest_id, slot, guest_approval_status, registered_at, guest:guests!game_registrations_guest_id_fkey(id, name, gender, skill_level, invited_by)",
         )
         .eq("game_id", id)
         .not("guest_id", "is", null)

@@ -148,19 +148,14 @@ const fetchGames = useCallback(async () => {
   setLoadError("");
 
   try {
-    const [data, activeAnnouncements, playerStats] = await Promise.all([
-      getGames({ throwOnError: true }),
-      getActiveAnnouncements(),
-      user?.id ? getPlayerStats(user.id) : Promise.resolve(null),
-    ]);
-
-    gamesDataRef.current = data || [];
-
-    const registrationCounts = await getRegistrationCountsByGame(data);
-
+    const data = await getGames({ throwOnError: true });
     const normalizedGames = (data || [])
       .map(normalizeGame)
       .filter(isGameVisible);
+
+    gamesDataRef.current = normalizedGames;
+    const registrationCounts = normalizedGames.length
+      ? await getRegistrationCountsByGame(normalizedGames) : {};
 
     const gamesWithCounts = normalizedGames.map((game) => ({
       ...game,
@@ -168,8 +163,6 @@ const fetchGames = useCallback(async () => {
     }));
 
     setGames(gamesWithCounts);
-    setAnnouncements(activeAnnouncements || []);
-    setStreak(playerStats?.currentStreak || 0);
   } catch (error) {
     console.error("[Home] Falha ao carregar dados:", error);
     setLoadError(
@@ -178,7 +171,26 @@ const fetchGames = useCallback(async () => {
   } finally {
     setLoading(false);
   }
-}, [user]);
+}, []);
+
+  useEffect(() => {
+    let active = true;
+    // Secondary information must not delay the games or registration buttons.
+    getActiveAnnouncements().then((data) => {
+      if (active) setAnnouncements(data || []);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (user?.id) {
+      getPlayerStats(user.id, { mode: "streak" }).then((data) => {
+        if (active) setStreak(data?.currentStreak || 0);
+      }).catch(() => {});
+    }
+    return () => { active = false; };
+  }, [user?.id]);
 
   const refreshRegistrationCounts = useCallback(async () => {
     const currentGames = gamesDataRef.current;

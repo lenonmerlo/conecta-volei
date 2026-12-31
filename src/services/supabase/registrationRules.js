@@ -27,7 +27,7 @@ export function isRegistrationInCurrentCycle(registration, game) {
 }
 
 export function getGuestMigrationOpenAt(game) {
-  if (game?.day !== "sunday" || !game?.date) return null;
+  if (!game?.date) return null;
 
   const [year, month, day] = String(game.date)
     .slice(0, 10)
@@ -36,12 +36,10 @@ export function getGuestMigrationOpenAt(game) {
 
   if (!year || !month || !day) return null;
 
-  // Meia-noite de sábado em São Paulo corresponde a 03h UTC.
+  // 06h de domingo em São Paulo corresponde a 09h UTC (UTC-3).
   const migrationOpenAt = new Date(
-    Date.UTC(year, month - 1, day, 3, 0, 0, 0),
+    Date.UTC(year, month - 1, day, 9, 0, 0, 0),
   );
-
-  migrationOpenAt.setUTCDate(migrationOpenAt.getUTCDate() - 1);
 
   return migrationOpenAt;
 }
@@ -54,21 +52,25 @@ export function isGuestMigrationWindowOpen(game, now = new Date()) {
   return now.getTime() >= migrationOpenAt.getTime();
 }
 
-function resolveSundaySlot({
-  game,
-  isGuest,
-  hasMainSpot,
-  now = new Date(),
-}) {
-  if (!isGuest) {
-    return hasMainSpot ? "main" : "waitlist";
-  }
+export function isGuestRegistration(registration) {
+  return !registration?.player_id || registration?.player?.type === "guest";
+}
 
-  if (!isGuestMigrationWindowOpen(game, now)) {
-    return "guests";
-  }
+export function canReleaseGuest(game, registration, now = new Date()) {
+  return registration?.guest_approval_status === "approved" &&
+    isGuestMigrationWindowOpen(game, now);
+}
 
-  return hasMainSpot ? "main" : "waitlist";
+export function getWaitlistPriority(registration) {
+  if (registration?.slot !== "waitlist") return 0;
+  if (isGuestRegistration(registration)) return 2;
+  return registration?.player?.status === "penalized" ? 1 : 0;
+}
+
+export function canPromotePenalizedMember(game, now = new Date()) {
+  if (game?.day !== "sunday") return false;
+  const sundayMorning = getGuestMigrationOpenAt(game);
+  return Boolean(sundayMorning && now.getTime() >= sundayMorning.getTime() - 30 * 60 * 60 * 1000);
 }
 
 export function resolveJoinSlot({
@@ -76,20 +78,16 @@ export function resolveJoinSlot({
   isGuest,
   isPenalized,
   hasMainSpot,
+  guestApproved = false,
   now = new Date(),
 }) {
 
+  if (isGuest) {
+    if (!guestApproved || !isGuestMigrationWindowOpen(game, now)) return "guests";
+    return hasMainSpot ? "main" : "waitlist";
+  }
   if (isPenalized) {
     return "waitlist";
-  }
-
-  if (game?.day === "sunday") {
-    return resolveSundaySlot({
-      game,
-      isGuest,
-      hasMainSpot,
-      now,
-    });
   }
 
   return hasMainSpot ? "main" : "waitlist";

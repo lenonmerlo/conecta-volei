@@ -150,6 +150,7 @@ import {
   getGameContext,
   getGames,
   getPlayerByWhatsapp,
+  getPlayerStats,
   isPlayerRegistered,
   joinGame,
   leaveGame,
@@ -169,6 +170,29 @@ describe("supabaseService", () => {
     hoisted.callLog.delete = [];
     hoisted.fromMock.mockReset();
     hoisted.fromMock.mockImplementation((table) => new QueryBuilder(table));
+  });
+
+  describe("consultas de estatísticas por tela", () => {
+    it("busca apenas três consultas para os números do perfil", async () => {
+      enqueueResponse("game_presences.select.await", { data: [{ present: false }], error: null });
+      enqueueResponse("game_registrations.select.await", { data: [{ game_id: "past", left_at: "2020-01-01" }], error: null });
+      enqueueResponse("game_registrations.select.await", { data: [{ id: "guest" }], error: null });
+      const result = await getPlayerStats("p1", { mode: "summary" });
+      expect(result).toMatchObject({ totalGames: 1, totalAbsences: 1, totalGuests: 1 });
+      expect(hoisted.fromMock.mock.calls.map(([table]) => table)).toEqual([
+        "game_presences", "game_registrations", "game_registrations",
+      ]);
+    });
+
+    it("a sequência da home dispensa as consultas de convidados e badges", async () => {
+      enqueueResponse("game_presences.select.await", { data: [], error: null });
+      enqueueResponse("game_registrations.select.await", { data: [{ game_id: "past", game: { day: "sunday" } }], error: null });
+      enqueueResponse("games.select.await", { data: [{ id: "past", date: "2020-01-05" }], error: null });
+      expect(await getPlayerStats("p1", { mode: "streak" })).toMatchObject({ currentStreak: 1 });
+      expect(hoisted.fromMock.mock.calls.map(([table]) => table)).toEqual([
+        "game_presences", "game_registrations", "games",
+      ]);
+    });
   });
 
   describe("getGames", () => {
@@ -359,7 +383,7 @@ describe("supabaseService", () => {
           type: "member",
           status: "pending",
           accepted_rules: true,
-          rules_accepted_version: "2026-09-20",
+          rules_accepted_version: "2026-12-31",
         },
       });
     });
@@ -513,6 +537,7 @@ describe("supabaseService", () => {
           id: "g1",
           game_id: "sunday-2026-06-14",
           slot: "guests",
+          guest_approval_status: "approved",
           registered_at: "2026-06-13T09:00:00.000Z",
         },
       ]);
@@ -548,6 +573,7 @@ describe("supabaseService", () => {
           id: "g1",
           game_id: "sunday-2026-06-14",
           slot: "guests",
+          guest_approval_status: "approved",
           registered_at: "2026-06-13T09:00:00.000Z",
         },
       ]);
@@ -565,7 +591,7 @@ describe("supabaseService", () => {
       );
     });
 
-    it("nao migra convidados antes de sabado 00h", async () => {
+    it("não migra convidados antes de domingo às 6h", async () => {
       enqueueResponse("games.select.maybeSingle", {
         data: { id: "sunday-2026-06-14", day: "sunday", date: "2026-06-14" },
         error: null,
@@ -836,7 +862,7 @@ describe("supabaseService", () => {
       vi.useRealTimers();
     });
 
-    it("domingo no sabado coloca convidado na main quando ha vaga", async () => {
+    it("domingo no sábado mantém convidado pendente mesmo com vaga", async () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date("2026-06-13T12:00:00Z"));
 
@@ -854,11 +880,11 @@ describe("supabaseService", () => {
       );
 
       expect(success).toBe(true);
-      expect(hoisted.callLog.insert[0]?.payload?.slot).toBe("main");
+      expect(hoisted.callLog.insert[0]?.payload?.slot).toBe("guests");
       vi.useRealTimers();
     });
 
-    it("domingo no sabado coloca convidado em waitlist quando main esta cheia", async () => {
+    it("domingo no sábado mantém convidado pendente com lista cheia", async () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date("2026-06-13T12:00:00Z"));
 
@@ -885,11 +911,11 @@ describe("supabaseService", () => {
       );
 
       expect(success).toBe(true);
-      expect(hoisted.callLog.insert[0]?.payload?.slot).toBe("waitlist");
+      expect(hoisted.callLog.insert[0]?.payload?.slot).toBe("guests");
       vi.useRealTimers();
     });
 
-    it("jogo extraordinario nao usa slot guests", async () => {
+    it("jogo extraordinário também exige aprovação para convidado", async () => {
       enqueueExtraGameJoinContext();
       enqueueActiveInviter();
       enqueueResponse("game_registrations.insert.await", { error: null });
@@ -904,10 +930,10 @@ describe("supabaseService", () => {
       );
 
       expect(success).toBe(true);
-      expect(hoisted.callLog.insert[0]?.payload?.slot).toBe("main");
+      expect(hoisted.callLog.insert[0]?.payload?.slot).toBe("guests");
     });
 
-    it("jogo extraordinario envia convidado para waitlist quando a main esta cheia", async () => {
+    it("jogo extraordinário mantém convidado pendente com lista cheia", async () => {
       enqueueExtraGameJoinContext();
       enqueueActiveInviter();
       enqueueResponse("game_registrations.select.await", {
@@ -931,10 +957,10 @@ describe("supabaseService", () => {
       );
 
       expect(success).toBe(true);
-      expect(hoisted.callLog.insert[0]?.payload?.slot).toBe("waitlist");
+      expect(hoisted.callLog.insert[0]?.payload?.slot).toBe("guests");
     });
 
-    it("jogo extraordinario envia convidado penalizado para a espera", async () => {
+    it("convidado com cadastro penalizado também precisa de aprovação", async () => {
       enqueueExtraGameJoinContext();
       enqueueResponse("players.select.maybeSingle", {
         data: { id: "g-player", status: "penalized", type: "guest" },
@@ -951,7 +977,7 @@ describe("supabaseService", () => {
       );
 
       expect(success).toBe(true);
-      expect(hoisted.callLog.insert[0]?.payload?.slot).toBe("waitlist");
+      expect(hoisted.callLog.insert[0]?.payload?.slot).toBe("guests");
     });
   });
 
@@ -1023,6 +1049,8 @@ describe("supabaseService", () => {
         data: [
           {
             id: "w1",
+            player_id: "member-w1",
+            player: { type: "member", status: "active" },
             slot: "waitlist",
             registered_at: "2026-06-01T20:00:00.000Z",
           },
@@ -1120,6 +1148,8 @@ describe("supabaseService", () => {
           })),
           {
             id: "w1",
+            player_id: "member-w1",
+            player: { type: "member", status: "active" },
             slot: "waitlist",
             registered_at: "2026-06-01T20:10:00.000Z",
           },
@@ -1134,6 +1164,8 @@ describe("supabaseService", () => {
         data: [
           {
             id: "w1",
+            player_id: "member-w1",
+            player: { type: "member", status: "active" },
             slot: "waitlist",
             registered_at: "2026-06-01T20:10:00.000Z",
           },
@@ -1142,6 +1174,10 @@ describe("supabaseService", () => {
       });
       enqueueResponse("game_registrations.update.eq", {
         error: null,
+      });
+
+      enqueueResponse("game_registrations.select.await", {
+        data: [{ id: "w1", player_id: "member-w1", player: { type: "member", status: "active" }, slot: "waitlist", registered_at: "2026-06-01T20:10:00.000Z" }], error: null,
       });
 
       const success = await removeGuest("r1");
